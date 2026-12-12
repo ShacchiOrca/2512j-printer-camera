@@ -1,0 +1,25 @@
+{
+  "name": "GBC Printer & Toy Camera Studio",
+  "short_name": "GBC Printer",
+  "description": "Offline Game Boy Camera simulator, SD/USB thermal printer converter, and receipt/ticket generator for 2512J thermal printer cameras.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0e14",
+  "theme_color": "#0c0e14",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

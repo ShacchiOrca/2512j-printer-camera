@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0e14" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="GBC Printer" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>Printer &amp; Game Boy Camera Studio — 2512J / 25Q32 SDK</title>
+<style>
+  :root {
+    --bg: #0c0e14; --panel: #151924; --panel2: #1c2231; --border: #2a334a;
+    --text: #e8ecf5; --muted: #8c98b5; --accent: #38bdf8; --accent2: #818cf8;
+    --gb0: #9bbc0f; --gb1: #8bac0f; --gb2: #306230; --gb3: #0f380f;
+    --ok: #22c55e; --warn: #f59e0b; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding: 13px 22px; background: linear-gradient(90deg, #111626, #171d2e); border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #9bbc0f, #38bdf8); display: grid; place-items: center; font-weight: 900; color: #0b1018; font-size: 16px; }
+  h1 { margin: 0; font-size: 17px; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, input[type=text], input[type=number] { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; cursor: pointer; transition: .12s; }
+  button:hover { border-color: var(--accent); color: #fff; }
+  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #08101c; border: none; }
+  button.gb { background: linear-gradient(135deg, #9bbc0f, #65a30d); color: #0b1908; border: none; }
+  button.danger { border-color: #7f1d1d; color: #fca5a5; }
+  button.danger:hover { background: #7f1d1d; color: #fff; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .tabs { display: flex; gap: 6px; padding: 10px 22px 0; background: #10141f; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab { padding: 9px 15px; border-radius: 9px 9px 0 0; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); border: 1px solid transparent; border-bottom: none; background: transparent; white-space: nowrap; }
+  .tab.active { color: #fff; background: var(--bg); border-color: var(--border); }
+  main { padding: 18px 22px 44px; max-width: 1460px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) {
+    header { padding: 10px 12px; gap: 8px; }
+    h1 { font-size: 15px; }
+    .tabs { padding: 8px 10px 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { padding: 10px 12px; font-size: 12.5px; }
+    main { padding: 12px 10px 40px; }
+    .card { padding: 12px; }
+    button { padding: 10px 13px; font-size: 13.5px; }
+    .filter-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .slider-row { grid-template-columns: 100px 1fr 38px; font-size: 12px; }
+  }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 11px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 11px; }
+  .fcard { background: var(--panel2); border: 2px solid var(--border); border-radius: 10px; overflow: hidden; cursor: pointer; transition: .12s; position: relative; }
+  .fcard:hover { border-color: #4b5d85; transform: translateY(-1px); }
+  .fcard.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .fcard img { width: 100%; height: 96px; object-fit: cover; display: block; background: #000; }
+  .fbody { padding: 8px 9px; }
+  .fname { font-size: 12.5px; font-weight: 700; }
+  .fdesc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+  .fslot { position: absolute; top: 6px; right: 6px; background: var(--accent); color: #08101c; font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 99px; }
+  .slot-list { display: flex; flex-direction: column; gap: 5px; max-height: 310px; overflow-y: auto; margin: 10px 0; }
+  .slot-item { display: flex; align-items: center; justify-content: space-between; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; font-size: 12.5px; }
+  .slot-num { width: 22px; height: 22px; border-radius: 6px; background: #26314a; color: var(--accent); display: inline-grid; place-items: center; font-weight: 700; font-size: 11px; margin-right: 7px; }
+  .bar-wrap { background: #0d1018; border-radius: 99px; height: 9px; overflow: hidden; border: 1px solid var(--border); margin: 6px 0 4px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--ok), var(--accent)); transition: width .2s; }
+  .check-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 7px 0; cursor: pointer; }
+  .dl-box { background: #102418; border: 1px solid #1e5b34; border-radius: 10px; padding: 12px; margin-top: 12px; }
+  .dl-box a { display: inline-block; margin: 6px 8px 0 0; padding: 8px 13px; border-radius: 8px; background: var(--ok); color: #052e16; font-weight: 700; text-decoration: none; font-size: 13px; }
+  .dl-box a.sec { background: #2563eb; color: #fff; }
+  .preview-sheet { width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 10px; image-rendering: pixelated; }
+  .slider-row { display: grid; grid-template-columns: 125px 1fr 44px; align-items: center; gap: 8px; margin: 6px 0; font-size: 12.5px; }
+  .slider-row input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  /* Game Boy Camera + Thermal Printer Shell */
+  .gbc-shell {
+    background: linear-gradient(165deg, #d8d5cc, #beb9ad); color: #1f242c;
+    border-radius: 16px 16px 44px 16px; padding: 16px; border: 3px solid #969184;
+    box-shadow: inset 0 2px 6px rgba(255,255,255,.5), 0 12px 30px rgba(0,0,0,.5);
+  }
+  .gbc-bezel { background: #4a4e5c; border-radius: 10px 10px 28px 10px; padding: 14px 16px; text-align: center; border: 2px solid #2c2f3a; }
+  .gbc-title { color: #c7cddb; font-size: 11px; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .gbc-led { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 6px #ef4444; display: inline-block; margin-right: 5px; }
+  #gbcCanvas {
+    width: 100%; max-width: 360px; height: auto; aspect-ratio: 160 / 144;
+    image-rendering: pixelated; border: 3px solid #1e2912; background: #9bbc0f; cursor: crosshair;
+  }
+  .receipt-slot { background: #10131b; height: 14px; border-radius: 7px; margin: 12px auto 0; max-width: 340px; border: 1px solid #2b3245; }
+  .receipt-paper {
+    background: #f6f4ec; color: #111; max-width: 320px; margin: -6px auto 0; padding: 12px 12px 18px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.45); position: relative; overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 96% 100%, 92% calc(100% - 8px), 88% 100%, 84% calc(100% - 8px), 80% 100%, 76% calc(100% - 8px), 72% 100%, 68% calc(100% - 8px), 64% 100%, 60% calc(100% - 8px), 56% 100%, 52% calc(100% - 8px), 48% 100%, 44% calc(100% - 8px), 40% 100%, 36% calc(100% - 8px), 32% 100%, 28% calc(100% - 8px), 24% 100%, 20% calc(100% - 8px), 16% 100%, 12% calc(100% - 8px), 8% 100%, 4% calc(100% - 8px), 0 100%);
+    transition: max-height 1.1s ease-out;
+  }
+  .receipt-paper canvas { width: 100%; image-rendering: pixelated; display: block; border: 1px solid #ddd; }
+  .stamp-sheet-wrap { max-height: 220px; overflow: auto; background: #0d1018; border: 1px solid var(--border); border-radius: 8px; padding: 6px; text-align: center; }
+  .stamp-sheet-wrap canvas { image-rendering: pixelated; cursor: pointer; }
+  .border-strip { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; }
+  .border-thumb { flex: 0 0 auto; width: 64px; height: 58px; border: 2px solid var(--border); border-radius: 6px; background: #000; cursor: pointer; image-rendering: pixelated; object-fit: contain; }
+  .border-thumb.active { border-color: #9bbc0f; box-shadow: 0 0 0 1px #9bbc0f; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .badge.ok { background: #14532d; color: #86efac; }
+  .badge.err { background: #7f1d1d; color: #fecaca; }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: #1e293b; border: 1px solid var(--accent); padding: 10px 15px; border-radius: 10px; font-size: 13px; display: none; z-index: 99; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">GB</div>
+    <div>
+      <h1>Printer &amp; Game Boy Camera Studio</h1>
+      <div class="sub">2512J (AX3295B) &bull; 25VQ32DTJG (4 MiB) &bull; SA8833CK + Q4435A Thermal Printer SDK</div>
+    </div>
+  </div>
+  <div class="row">
+    <label class="muted">USB Camera:</label>
+    <select id="usbDriveSelect" autocomplete="off" style="min-width:130px"><option value="">No USB Drive</option></select>
+    <button onclick="refreshUsbDrives()" title="Scan removable USB drives">Scan USB</button>
+    <label class="muted" style="margin-left:8px">Base 4 MiB .Bin:</label>
+    <select id="binSelect" autocomplete="off"></select>
+    <button onclick="refreshBins()">Refresh</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="builder">1. Firmware &amp; Filters (32 Slots)</button>
+  <button class="tab" data-tab="gbc">2. Game Boy Camera + Thermal Printer Sim</button>
+  <button class="tab" data-tab="sdprint">3. SD Card Custom Image Printer</button>
+  <button class="tab" data-tab="ticket">4. Ticket &amp; Violation Generator</button>
+  <button class="tab" data-tab="borders">5. Camera Borders &amp; Boot Logos</button>
+  <button class="tab" data-tab="inspector">6. 4 MiB Firmware Inspector</button>
+</div>
+
+<main>
+  <!-- TAB 1: FIRMWARE BUILDER -->
+  <section id="tab-builder" class="view active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Available Film, CCD &amp; Game Boy Camera Filters</span>
+          <span class="row">
+            <button onclick="selectDefault()">Default 10</button>
+            <button onclick="selectAll()">Select All (22)</button>
+            <button class="ghost" onclick="clearSelection()">Clear</button>
+          </span>
+        </h2>
+        <div id="filterGrid" class="filter-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Printer Camera Filter Queue</span>
+          <span id="slotCounter" class="mono" style="color:var(--accent)">0 / 32</span>
+        </h2>
+        <div class="bar-wrap"><div id="capBar" class="bar-fill" style="width:0%"></div></div>
+        <div class="muted" id="capText">0 bytes / 13,064 bytes SDRAM</div>
+        <div id="slotList" class="slot-list"></div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Retro Date Stamp Font</label>
+            <select id="optDateStyle" autocomplete="off" style="width:100%">
+              <option value="film90s" selected>90s Film Quartz (Red-Orange)</option>
+              <option value="vhs">VHS / Hi8 Camcorder (VCR)</option>
+              <option value="amber_quartz">80s Amber Quartz (Gold)</option>
+              <option value="stock">Stock (Default White)</option>
+            </select>
+          </div>
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Default Bayer Dither</label>
+            <select id="optDither" autocomplete="off" style="width:100%">
+              <option value="off">Off</option>
+              <option value="soft">Soft</option>
+              <option value="medium" selected>Medium</option>
+              <option value="strong">Strong</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="check-row"><input type="checkbox" id="optGbTheme" autocomplete="off" checked /><span><b>Game Boy DMG UI Theme</b> (4-shade DMG icons, boot/shutdown &amp; menu backgrounds)</span></label>
+        <label class="check-row"><input type="checkbox" id="optGbBorders" autocomplete="off" checked /><span><b>17 Authentic Game Boy Camera Borders (True 10:9)</b> (margin-free square/10:9 thermal prints!)</span></label>
+        <label class="check-row"><input type="checkbox" id="optZoomBorder" autocomplete="off" checked /><span><b>Replace Digital Zoom with Stacked Border Overlays</b> (Hold UP/DOWN overlays GBC borders on any filter!)</span></label>
+        <label class="check-row"><input type="checkbox" id="optMuteBoot" autocomplete="off" checked /><span><b>Remove Power-On / Power-Off Music</b> (DMA-safe 4 KB silent WAVs; keeps shutter click)</span></label>
+        <label class="check-row"><input type="checkbox" id="optDelDestBin" autocomplete="off" checked /><span><b>Auto-Delete DestBin.bin After SD Update</b> (prevents re-flashing loop)</span></label>
+        <label class="check-row"><input type="checkbox" id="optUsbPrint" autocomplete="off" checked /><span><b>Unlock Thermal Printing While Plugged Into USB</b> (Photo &amp; SD Playback)</span></label>
+        <label class="check-row"><input type="checkbox" id="optGbcExact" autocomplete="off" checked /><span><b>On-Camera Thermal Dither &amp; Tone Modes</b> (Auto Exact / GBC Bayer 4&times;4 / 1-Bit / Stock)</span></label>
+        <label class="check-row"><input type="checkbox" id="optHideGamesMusic" autocomplete="off" checked /><span><b>Remove Games &amp; Music Player from Main Menu</b> (keep Shoot, Video, SD Print, Setup)</span></label>
+        <label class="check-row"><input type="checkbox" id="optOsd" autocomplete="off" checked /><span>Show centered filter name banner on LCD when switching</span></label>
+        <label class="check-row"><input type="checkbox" id="optUvSwap" autocomplete="off" checked /><span><b>Swap U/V channels (NV21 — required for 2512J accurate reds/warm colors)</b></span></label>
+        <label class="check-row"><input type="checkbox" id="optStripGames" autocomplete="off" onchange="renderQueue()" /><span>Expand filter limit to 32 slots (uses reclaimed Game SDRAM)</span></label>
+        <label class="check-row"><input type="checkbox" id="optStripLang" autocomplete="off" /><span>English Only (remove 14 extra languages, saves ~68 KB flash)</span></label>
+        <label class="check-row"><input type="checkbox" id="optMuteAudio" autocomplete="off" checked /><span>Mute Boot / Shutdown / Shutter Audio (DMA-safe 4 KB silent WAVs)</span></label>
+
+        <div class="row" style="margin-top:12px">
+          <button id="buildBtn" class="primary" style="flex:1;padding:10px" onclick="buildFirmware()">
+            Build &amp; Verify 4 MiB Printer Firmware (OR1K)
+          </button>
+        </div>
+        <div id="buildResult"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: GAME BOY CAMERA + THERMAL PRINTER SIMULATOR -->
+  <section id="tab-gbc" class="view">
+    <div class="grid-2">
+      <div>
+        <div class="gbc-shell">
+          <div class="gbc-bezel">
+            <div class="gbc-title">
+              <span><span class="gbc-led"></span>GAME BOY CAMERA &bull; M64282FP</span>
+              <span class="mono">128&times;112 4-SHADE</span>
+            </div>
+            <canvas id="gbcCanvas" width="160" height="144" title="Click to place selected stamp"></canvas>
+            <div class="row" style="justify-content:center;margin-top:10px">
+              <label style="cursor:pointer">
+                <input type="file" accept="image/*" style="display:none" onchange="loadGbcImage(this)" />
+                <span style="display:inline-block;padding:7px 12px;border-radius:8px;background:#38bdf8;color:#08101c;font-size:12.5px;font-weight:700">Load Photo</span>
+              </label>
+              <button class="gb" id="webcamBtn" onclick="toggleWebcam()">Start Webcam</button>
+              <button onclick="snapWebcam()">Snap!</button>
+              <button class="primary" onclick="printGbcThermal()">PRINT (Thermal Sim)</button>
+              <button onclick="downloadGbcSdCard()">Download JPG</button>
+              <button class="gb" onclick="sendGbcToUsb(true)">Print Over USB!</button>
+            </div>
+          </div>
+          <div class="receipt-slot"></div>
+          <div id="receiptWrap" class="receipt-paper" style="max-height:0;padding-top:0;padding-bottom:0">
+            <div class="mono" style="font-size:10px;text-align:center;margin-bottom:4px;color:#555">GAME BOY PRINTER &bull; 384-DOT THERMAL</div>
+            <canvas id="receiptCanvas" width="384" height="360"></canvas>
+            <div id="receiptCaptionOut" class="mono" style="font-size:11px;text-align:center;margin-top:6px;font-weight:700"></div>
+          </div>
+        </div>
+        <video id="webcamVid" autoplay playsinline style="display:none"></video>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2><span>M64282FP Sensor &amp; Palette Controls</span></h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+            <div>
+              <label class="muted" style="display:block;margin-bottom:3px">LCD Palette</label>
+              <select id="gbcPalette" autocomplete="off" style="width:100%" onchange="renderGbc()">
+                <option value="dmg" selected>DMG Olive Green (1998)</option>
+                <option value="pocket">Game Boy Pocket Grey</option>
+                <option value="sgb">Super Game Boy Warm</option>
+                <option value="vboy">Virtual Boy Red</option>
+                <option value="thermal">Thermal Paper B&amp;W</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted" style="display:block;margin-bottom:3px">Dither Matrix</label>
+              <select id="gbcDither" autocomplete="off" style="width:100%" onchange="renderGbc()">
+                <option value="bayer4" selected>Authentic GBC Bayer 4&times;4</option>
+                <option value="atkinson">Atkinson 1-Bit Thermal</option>
+                <option value="floyd">Floyd-Steinberg 4-Shade</option>
+                <option value="bayer2">Ordered 2&times;2</option>
+              </select>
+            </div>
+          </div>
+          <div class="slider-row"><span>Exposure</span><input type="range" id="gbcExp" min="-80" max="80" value="0" oninput="renderGbc()" /><span id="vGbcExp" class="mono">0</span></div>
+          <div class="slider-row"><span>Contrast / Gain</span><input type="range" id="gbcCon" min="50" max="220" value="115" oninput="renderGbc()" /><span id="vGbcCon" class="mono">115</span></div>
+          <div class="slider-row"><span>Edge Enhance</span><input type="range" id="gbcEdge" min="0" max="100" value="25" oninput="renderGbc()" /><span id="vGbcEdge" class="mono">25</span></div>
+          <div class="row" style="margin-top:6px">
+            <label class="check-row"><input type="checkbox" id="gbcMirror" onchange="renderGbc()" /><span>Mirror</span></label>
+            <label class="check-row"><input type="checkbox" id="gbcInvert" onchange="renderGbc()" /><span>Negative</span></label>
+            <input type="text" id="gbcCaption" placeholder="Print caption (e.g. ORCA CAM 1998)" style="flex:1" oninput="renderGbc()" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Authentic Game Boy Camera Borders (from ROM)</span>
+            <button class="ghost" style="font-size:11.5px;padding:4px 8px" onclick="selectGbcBorder(null)">No Border</button>
+          </h2>
+          <div id="gbcBorderStrip" class="border-strip"></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Authentic GBC Stamps (Click sheet &rarr; Click photo)</span>
+            <span class="row">
+              <select id="gbcStampSheet" onchange="loadStampSheet()"></select>
+              <button style="font-size:11.5px;padding:4px 8px" onclick="undoStamp()">Undo</button>
+              <button class="danger" style="font-size:11.5px;padding:4px 8px" onclick="clearStamps()">Clear</button>
+            </span>
+          </h2>
+          <div class="stamp-sheet-wrap">
+            <canvas id="stampSheetCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SD CARD CUSTOM IMAGE PRINTER -->
+  <section id="tab-sdprint" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Print ANY Custom Image on the Thermal Printer</span>
+          <label style="cursor:pointer">
+            <input type="file" accept="image/*" style="display:none" onchange="loadSdPrintImg(this)" />
+            <span style="display:inline-block;padding:7px 13px;border-radius:8px;background:var(--accent);color:#08101c;font-size:12.5px;font-weight:700">Choose Any Image...</span>
+          </label>
+        </h2>
+        <p class="muted" style="margin-top:-6px">
+          Converts any photo, meme, drawing, note, or QR code into a thermal-ready <span class="mono">672&times;384</span> baseline JPEG (never squeezed when rotated 90&deg;!).
+          Copy the downloaded <span class="mono">PHOxxxxx.JPG</span> (must be <b>PHO + 5 digits</b>!) into the <span class="mono">PHOTO/</span> folder on your microSD card, open <b>SD PRNT</b> on the camera, and press <b>PRINT</b>!
+          You can also export <b>Raw Grayscale</b> and pick the dithering mode (<b>GBC Bayer 4&times;4</b>, <b>1-Bit Crisp</b>, <b>Stock</b>) &amp; <b>Print Tone</b> directly in the camera's <b>SETUP</b> menu.
+        </p>
+        <div class="slider-row"><span>Dither Mode</span>
+          <select id="sdDither" onchange="renderSdPrint()">
+            <option value="atkinson" selected>Atkinson 1-Bit (Crispest on Thermal Paper!)</option>
+            <option value="floyd">Floyd-Steinberg 1-Bit</option>
+            <option value="bayer4">Game Boy Camera 4-Shade Bayer</option>
+            <option value="thresh">High-Contrast Line Art / QR</option>
+            <option value="gray">Raw Grayscale (Choose Dither Mode on Camera!)</option>
+          </select><span></span>
+        </div>
+        <div class="slider-row"><span>Brightness</span><input type="range" id="sdBright" min="-100" max="100" value="10" oninput="renderSdPrint()" /><span id="vSdBright" class="mono">10</span></div>
+        <div class="slider-row"><span>Contrast</span><input type="range" id="sdCon" min="50" max="240" value="125" oninput="renderSdPrint()" /><span id="vSdCon" class="mono">125</span></div>
+        <div class="row" style="margin:8px 0">
+          <label class="check-row"><input type="checkbox" id="sdRotate" onchange="renderSdPrint()" /><span>Rotate 90&deg; (Longer Printout, No Crop/Squeeze)</span></label>
+          <label class="check-row"><input type="checkbox" id="sdInvert" onchange="renderSdPrint()" /><span>Invert</span></label>
+          <input type="text" id="sdFilename" value="PHO09001.JPG" style="width:150px" class="mono" title="Must be PHO + 5 digits + .JPG (e.g. PHO09001.JPG)" />
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" style="flex:1;padding:10px" onclick="downloadSdPrintJpg()">Download JPEG (PHOTO/)</button>
+          <button class="gb" style="flex:1;padding:10px" onclick="sendSdPrintToUsb(true)">Print Directly Over USB!</button>
+          <button style="padding:10px" onclick="sendSdPrintToUsb(false)" title="Save to PHOTO/ without ejecting">Save to USB PHOTO/</button>
+        </div>
+      </div>
+
+      <div class="card" style="text-align:center">
+        <h2><span>384-Dot Thermal Paper Preview</span><span id="sdDimInfo" class="mono muted">384 &times; 288 dots</span></h2>
+        <div class="receipt-paper" style="max-width:360px;margin:0 auto">
+          <canvas id="sdPrintCanvas" width="384" height="288"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: FUNNY TICKET / VIOLATION GENERATOR -->
+  <section id="tab-ticket" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Thermal Ticket / Violation Citation Generator</span>
+          <span class="row">
+            <button class="gb" onclick="applyTicketPreset('awoo')">Awoo $350</button>
+            <button onclick="applyTicketPreset('parking')">Parking</button>
+            <button onclick="applyTicketPreset('speed')">Speeding</button>
+            <button onclick="applyTicketPreset('silly')">Silliness</button>
+            <button onclick="applyTicketPreset('receipt')">Receipt</button>
+          </span>
+        </h2>
+        <p class="muted" style="margin-top:-6px">
+          Generates crisp 1-bit thermal receipt citations &amp; funny tickets sized for the 2512J thermal printer.
+          Export as <span class="mono">PHOxxxxx.JPG</span> into <span class="mono">PHOTO/</span> and print via <b>SD PRNT</b> (use <b>SETUP &rarr; Print Dither &rarr; 1-Bit Crisp</b> for razor-sharp text!).
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Department / Agency Header</label>
+            <input type="text" id="tkAgency" value="AWOO ENFORCEMENT DEPT." style="width:100%" oninput="renderTicket()" />
+          </div>
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Citation / Ticket Type</label>
+            <input type="text" id="tkSub" value="OFFICIAL NOTICE OF VIOLATION" style="width:100%" oninput="renderTicket()" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-bottom:8px">
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Violation / Big Headline</label>
+            <input type="text" id="tkTitle" value="AWOO VIOLATION" style="width:100%" oninput="renderTicket()" />
+          </div>
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Fine / Fee Box</label>
+            <input type="text" id="tkFine" value="$350.00 FEE" style="width:100%" oninput="renderTicket()" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Issued To / Offender</label>
+            <input type="text" id="tkName" value="LOCAL GOOD BOY" style="width:100%" oninput="renderTicket()" />
+          </div>
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Code / Case #</label>
+            <input type="text" id="tkCode" value="CODE §621-AWOO" style="width:100%" oninput="renderTicket()" />
+          </div>
+        </div>
+        <div style="margin-bottom:8px">
+          <label class="muted" style="display:block;margin-bottom:3px">Details / Reason (multi-line)</label>
+          <textarea id="tkBody" rows="3" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-family:inherit;font-size:13px" oninput="renderTicket()">UNAUTHORIZED HOWLING DETECTED IN A PUBLIC ZONE.
+NO VALID AWOO PERMIT PRESENTED.
+PAYABLE IN SNACKS OR $350 CASH.</textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Officer / Signed By</label>
+            <input type="text" id="tkOfficer" value="OFC. ORCA #09" style="width:100%" oninput="renderTicket()" />
+          </div>
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">Stamp Badge</label>
+            <select id="tkStamp" style="width:100%" onchange="renderTicket()">
+              <option value="GUILTY" selected>GUILTY</option>
+              <option value="FINE DUE">FINE DUE</option>
+              <option value="PAID">PAID</option>
+              <option value="VOID">VOID</option>
+              <option value="URGENT">URGENT</option>
+              <option value="NONE">No Stamp</option>
+            </select>
+          </div>
+          <div>
+            <label class="muted" style="display:block;margin-bottom:3px">SD Filename</label>
+            <input type="text" id="tkFilename" value="PHO09101.JPG" style="width:100%" class="mono" />
+          </div>
+        </div>
+        <div class="row">
+          <button class="primary" style="flex:1;padding:10px" onclick="downloadTicketJpg()">Download Ticket (PHOTO/)</button>
+          <button class="gb" style="flex:1;padding:10px" onclick="sendTicketToUsb(true)">Print Directly Over USB!</button>
+        </div>
+      </div>
+
+      <div class="card" style="text-align:center">
+        <h2><span>Live Thermal Ticket Preview</span><span class="mono muted">384 &times; 672 dots (~48 &times; 84 mm)</span></h2>
+        <div class="receipt-paper" style="max-width:340px;margin:0 auto">
+          <canvas id="ticketCanvas" width="384" height="672"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CAMERA BORDERS & BOOT LOGOS -->
+  <section id="tab-borders" class="view">
+    <div class="card">
+      <h2>
+        <span>Boot &amp; Shutdown Logos (<span class="mono">320&times;240</span>)</span>
+        <span class="row">
+          <button class="danger" onclick="disableCategory('boot')">Disable Both</button>
+          <button class="ghost" onclick="resetCategory('boot')">Reset All</button>
+        </span>
+      </h2>
+      <div id="bootGrid" class="filter-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Camera Photo Borders / Frames (<span class="mono">res_01..res_17</span>, <span class="mono">640&times;360</span>)</span>
+        <span class="row">
+          <button class="gb" onclick="installGbcBordersPack()">Load Authentic Game Boy Camera Borders Pack (17 Borders!)</button>
+          <button class="danger" onclick="disableCategory('overlay')">Disable All</button>
+          <button class="ghost" onclick="resetCategory('overlay')">Reset All</button>
+        </span>
+      </h2>
+      <p class="muted" style="margin-top:-6px">
+        Click <b>Load Authentic Game Boy Camera Borders Pack</b> to convert all 17 official Game Boy Camera borders from the ROM into <span class="mono">640&times;360</span> camera-ready frames (with transparent <span class="mono">#000000</span> centers) and stage them for your next firmware build!
+      </p>
+      <div id="overlayGrid" class="filter-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: INSPECTOR -->
+  <section id="tab-inspector" class="view">
+    <div class="card">
+      <h2>
+        <span>4 MiB Printer Camera Firmware Inspector</span>
+        <button onclick="refreshInspect()">Refresh</button>
+      </h2>
+      <div id="inspectBody" class="muted">Loading...</div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let allFilters = [], selectedIds = [], defaultSel = [], maxStandard = 22, maxExpanded = 32;
+let cachedResources = [], gbcBorderList = [], gbcStampList = [];
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(window._tt); window._tt = setTimeout(() => el.style.display = "none", 3200);
+}
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+  return d;
+}
+
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "inspector") refreshInspect();
+    if (btn.dataset.tab === "borders") refreshResources();
+  });
+});
+
+function currentMaxFilters() {
+  return document.getElementById("optStripGames").checked ? maxExpanded : maxStandard;
+}
+
+
+// === Static GitHub Pages Fallback Engine (auto-activates when Python backend /api/ is absent) ===
+let IS_STATIC_MODE = false;
+const STATIC_FILTERS = [{"id":"portra400","name":"Kodak Portra 400","desc":"Crisp warm peach skin tones, gentle film curve, subtle acutance","curve":{"black_lift":8,"white_clip":250,"contrast":1.18,"gamma":0.96,"shoulder":0.14},"u_scale":60,"v_scale":62,"du_shd":-3,"dv_shd":3,"du_mid":-6,"dv_mid":7,"du_hi":-8,"dv_hi":6,"grain":0,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":2},{"id":"gold200","name":"Kodak Gold 200","desc":"Crisp sunny golden-yellow warmth, punchy midtone contrast","curve":{"black_lift":4,"white_clip":252,"contrast":1.28,"gamma":0.94,"shoulder":0.1},"u_scale":72,"v_scale":70,"du_shd":-7,"dv_shd":5,"du_mid":-14,"dv_mid":10,"du_hi":-16,"dv_hi":9,"grain":0,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":2},{"id":"ektar100","name":"Kodak Ektar 100","desc":"Ultra-sharp vivid landscape film, deep blues and rich reds","curve":{"black_lift":2,"white_clip":255,"contrast":1.36,"gamma":0.96,"shoulder":0.06},"u_scale":82,"v_scale":80,"du_shd":4,"dv_shd":4,"du_mid":-4,"dv_mid":8,"du_hi":-6,"dv_hi":6,"grain":0,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":1},{"id":"superia400","name":"Fujifilm Superia 400","desc":"Crisp cool cyan-green shadows, vivid greens/blues, clean highlights","curve":{"black_lift":4,"white_clip":250,"contrast":1.26,"gamma":0.98,"shoulder":0.08},"u_scale":69,"v_scale":61,"du_shd":5,"dv_shd":-9,"du_mid":-2,"dv_mid":-4,"du_hi":-3,"dv_hi":2,"grain":0,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":2},{"id":"velvia50","name":"Fujifilm Velvia 50","desc":"Razor-sharp high-contrast slide film with electric saturation","curve":{"black_lift":0,"white_clip":255,"contrast":1.46,"gamma":0.98,"shoulder":0.05},"u_scale":86,"v_scale":82,"du_shd":6,"dv_shd":-4,"du_mid":-4,"dv_mid":4,"du_hi":-4,"dv_hi":6,"grain":0,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":1},{"id":"classic_chrome","name":"Fuji Classic Chrome","desc":"Crisp muted documentary tones, deep shadows, warm highlights","curve":{"black_lift":6,"white_clip":246,"contrast":1.32,"gamma":1.0,"shoulder":0.14},"u_scale":48,"v_scale":50,"du_shd":4,"dv_shd":-3,"du_mid":-3,"dv_mid":2,"du_hi":-6,"dv_hi":4,"grain":0,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":2},{"id":"ccd2000","name":"Early 2000s CCD","desc":"Oversharpened 2000s digicam look, punchy blues/greens, crisp highlights","curve":{"black_lift":0,"white_clip":255,"contrast":1.4,"gamma":0.92,"shoulder":0.0},"u_scale":78,"v_scale":75,"du_shd":6,"dv_shd":-5,"du_mid":3,"dv_mid":0,"du_hi":2,"dv_hi":2,"grain":0,"vig":0,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":1},{"id":"ccd90s","name":"90s CCD","desc":"Crisp vintage digital contrast, warm-magenta cast, light sharpening","curve":{"black_lift":6,"white_clip":246,"contrast":1.18,"gamma":1.0,"shoulder":0.06},"u_scale":62,"v_scale":64,"du_shd":4,"dv_shd":6,"du_mid":-4,"dv_mid":6,"du_hi":-6,"dv_hi":5,"grain":3,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":2},{"id":"gbcam","name":"Game Boy Camera","desc":"4-level 4x4 Bayer ordered dither + DMG-01 olive-green palette","curve":{"type":"gb4","levels":[28,92,168,232]},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":0,"vig":0,"flags":5,"mono_u":96,"mono_v":112,"scan":0,"sharp":0},{"id":"gbpocket","name":"Game Boy Pocket","desc":"4-level 4x4 Bayer ordered dither in crisp silver-gray monochrome","curve":{"type":"gb4","levels":[20,94,172,240]},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":0,"vig":0,"flags":5,"mono_u":128,"mono_v":128,"scan":0,"sharp":0},{"id":"mac1bit","name":"1984 Mac 1-Bit","desc":"Razor-sharp 2-level pure Black & White 4x4 Bayer ordered dither","curve":{"type":"bin2","threshold":128,"lo":8,"hi":252},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":0,"vig":0,"flags":5,"mono_u":128,"mono_v":128,"scan":0,"sharp":0},{"id":"amber_crt","name":"Amber CRT 1985","desc":"4-level Bayer dithered glowing amber terminal phosphor + scanlines","curve":{"type":"gb4","levels":[24,90,168,236]},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":0,"vig":0,"flags":7,"mono_u":76,"mono_v":166,"scan":26,"sharp":0},{"id":"virtualboy","name":"Virtual Boy Red","desc":"4-level 4x4 Bayer ordered dither in deep glowing 1995 crimson red","curve":{"type":"gb4","levels":[12,64,124,180]},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":0,"vig":0,"flags":5,"mono_u":84,"mono_v":240,"scan":0,"sharp":0},{"id":"thermal","name":"Thermal Vision","desc":"Crisp false-color Predator heat-map (indigo -> magenta -> orange -> yellow)","curve":{"black_lift":0,"white_clip":255,"contrast":1.3,"gamma":1.0,"shoulder":0.0},"u_scale":64,"v_scale":64,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":0,"vig":0,"flags":8,"mono_u":128,"mono_v":128,"scan":0,"sharp":1},{"id":"poster_pop","name":"Pop Art Poster","desc":"Crisp 4-tone quantized luma with hyper-vivid comic-book colors","curve":{"type":"gb4","levels":[24,96,176,244]},"u_scale":96,"v_scale":96,"du_shd":4,"dv_shd":-4,"du_mid":0,"dv_mid":4,"du_hi":-4,"dv_hi":4,"grain":0,"vig":0,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":1},{"id":"cyanotype","name":"Cyanotype Blue","desc":"Crisp Prussian-blue & white photographic blueprint process","curve":{"black_lift":4,"white_clip":252,"contrast":1.4,"gamma":0.96,"shoulder":0.06},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":0,"vig":2,"flags":4,"mono_u":168,"mono_v":106,"scan":0,"sharp":1},{"id":"vhs","name":"VHS / Hi8","desc":"Punchy CRT scanlines, +6px horizontal chroma bleed, crisp analog edge","curve":{"black_lift":6,"white_clip":246,"contrast":1.18,"gamma":1.0,"shoulder":0.08},"u_scale":64,"v_scale":66,"du_shd":4,"dv_shd":-3,"du_mid":-6,"dv_mid":5,"du_hi":-4,"dv_hi":4,"grain":7,"vig":3,"flags":2,"mono_u":128,"mono_v":128,"scan":24,"sharp":1},{"id":"oldphone","name":"Old Phone 2005","desc":"Oversharpened flip-phone CMOS, green/purple cast, strong vignette","curve":{"black_lift":2,"white_clip":254,"contrast":1.46,"gamma":1.04,"shoulder":0.0},"u_scale":56,"v_scale":58,"du_shd":-5,"dv_shd":-7,"du_mid":-2,"dv_mid":-3,"du_hi":5,"dv_hi":5,"grain":3,"vig":9,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":1},{"id":"hp5","name":"Ilford HP5 400","desc":"Crisp classic B&W film S-curve, silver-halide micro-contrast","curve":{"black_lift":6,"white_clip":250,"contrast":1.38,"gamma":0.96,"shoulder":0.1},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":3,"vig":2,"flags":4,"mono_u":128,"mono_v":128,"scan":0,"sharp":1},{"id":"trix400","name":"Kodak Tri-X 400","desc":"Punchy high-contrast street B&W with deep blacks and sharp grit","curve":{"black_lift":0,"white_clip":255,"contrast":1.58,"gamma":1.0,"shoulder":0.04},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":7,"vig":3,"flags":4,"mono_u":128,"mono_v":128,"scan":0,"sharp":1},{"id":"cinestill800t","name":"CineStill 800T","desc":"Crisp tungsten cyan-blue shadows, warm amber-red highlights","curve":{"black_lift":6,"white_clip":252,"contrast":1.32,"gamma":0.96,"shoulder":0.1},"u_scale":72,"v_scale":74,"du_shd":14,"dv_shd":-10,"du_mid":4,"dv_mid":-2,"du_hi":-10,"dv_hi":14,"grain":3,"vig":3,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":2},{"id":"sepia","name":"Vintage Sepia","desc":"Crisp warm antique monochrome print with soft vignette","curve":{"black_lift":8,"white_clip":246,"contrast":1.26,"gamma":1.0,"shoulder":0.12},"u_scale":0,"v_scale":0,"du_shd":0,"dv_shd":0,"du_mid":0,"dv_mid":0,"du_hi":0,"dv_hi":0,"grain":3,"vig":4,"flags":4,"mono_u":104,"mono_v":146,"scan":0,"sharp":2},{"id":"gbcolor","name":"Game Boy Color","desc":"4x4 Bayer ordered color dithering with punchy 1998 GBC LCD palette","curve":{"type":"gb4","levels":[22,94,170,240]},"u_scale":88,"v_scale":86,"du_shd":-2,"dv_shd":2,"du_mid":-4,"dv_mid":4,"du_hi":-4,"dv_hi":2,"grain":0,"vig":0,"flags":1,"mono_u":128,"mono_v":128,"scan":0,"sharp":0},{"id":"ps1","name":"PlayStation 1","desc":"1995 PSX 15-bit stepped color quantization + 4x4 Bayer dither & CRT scanlines","curve":{"type":"quant","steps":8,"lo":12,"hi":244},"u_scale":62,"v_scale":60,"du_shd":4,"dv_shd":-3,"du_mid":2,"dv_mid":0,"du_hi":-2,"dv_hi":2,"grain":0,"vig":2,"flags":1,"mono_u":128,"mono_v":128,"scan":1,"sharp":1},{"id":"liminal","name":"Liminal Space","desc":"Eerie backrooms fluorescent yellow-green shadows, washed-out haze & subtle grain","curve":{"black_lift":14,"white_clip":236,"contrast":1.08,"gamma":1.04,"shoulder":0.16},"u_scale":50,"v_scale":48,"du_shd":-8,"dv_shd":-10,"du_mid":-6,"dv_mid":-5,"du_hi":-3,"dv_hi":-2,"grain":3,"vig":4,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":0},{"id":"vaporwave","name":"Vaporwave","desc":"Dreamy 90s aesthetic pastel pink/magenta highlights & cool cyan-teal shadows","curve":{"black_lift":12,"white_clip":250,"contrast":1.16,"gamma":0.96,"shoulder":0.12},"u_scale":84,"v_scale":88,"du_shd":20,"dv_shd":-12,"du_mid":14,"dv_mid":18,"du_hi":16,"dv_hi":24,"grain":0,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":1,"sharp":0},{"id":"synthwave","name":"Synthwave 84","desc":"High-contrast midnight neon purple/magenta shadows, electric cyan highlights & scanlines","curve":{"black_lift":0,"white_clip":255,"contrast":1.44,"gamma":1.02,"shoulder":0.04},"u_scale":92,"v_scale":94,"du_shd":28,"dv_shd":16,"du_mid":14,"dv_mid":24,"du_hi":18,"dv_hi":-12,"grain":0,"vig":3,"flags":0,"mono_u":128,"mono_v":128,"scan":2,"sharp":1},{"id":"cyberpunk","name":"Cyberpunk 2077","desc":"Punchy deep electric teal-cyan shadows with hot neon magenta-orange highlights","curve":{"black_lift":0,"white_clip":255,"contrast":1.48,"gamma":0.96,"shoulder":0.04},"u_scale":90,"v_scale":92,"du_shd":20,"dv_shd":-26,"du_mid":6,"dv_mid":10,"du_hi":-16,"dv_hi":28,"grain":0,"vig":2,"flags":0,"mono_u":128,"mono_v":128,"scan":0,"sharp":1}];
+const STATIC_THUMB_CACHE = {};
+const _BAYER4 = [-30,2,-22,10, 18,-14,26,-6, -18,14,-26,6, 30,-2,22,-10];
+
+function _buildLutJS(f) {
+  const lut = new Uint8Array(256);
+  const c = f.curve || {};
+  if (c.type === "gb4") {
+    const lv = c.levels || [32, 92, 168, 224];
+    for (let i = 0; i < 256; i++) lut[i] = lv[i >> 6];
+    return lut;
+  }
+  if (c.type === "quant") {
+    const st = Math.max(2, c.steps || 8), lo = c.lo ?? 8, hi = c.hi ?? 248;
+    for (let i = 0; i < 256; i++) lut[i] = lo + Math.round((Math.floor(i * st / 256) / (st - 1)) * (hi - lo));
+    return lut;
+  }
+  if (c.type === "bin2") {
+    const th = c.threshold ?? 128, lo = c.lo ?? 8, hi = c.hi ?? 252;
+    for (let i = 0; i < 256; i++) lut[i] = i < th ? lo : hi;
+    return lut;
+  }
+  const bl = c.black_lift || 0, wc = c.white_clip ?? 255, con = c.contrast ?? 1.0, gam = c.gamma ?? 1.0, sh = c.shoulder || 0;
+  for (let i = 0; i < 256; i++) {
+    let x = Math.pow(Math.max(0, Math.min(1, i / 255)), gam);
+    if (con !== 1.0) x = x < 0.5 ? 0.5 * Math.pow(2 * x, con) : 1 - 0.5 * Math.pow(2 * (1 - x), con);
+    if (sh > 0 && x > 0.7) { const t = (x - 0.7) / 0.3; x = 0.7 + 0.3 * (t - sh * t * t * (1 - t * 0.35)); }
+    lut[i] = Math.max(0, Math.min(255, Math.round(bl + x * (wc - bl))));
+  }
+  return lut;
+}
+
+let _baseSceneCache = null;
+function _getBaseScene(w, h) {
+  if (_baseSceneCache && _baseSceneCache.w === w && _baseSceneCache.h === h) return _baseSceneCache.rgba;
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d");
+  // Sunset sky + sun + mountain + grass + color swatches (matches Python preview scene!)
+  const sky = g.createLinearGradient(0, 0, 0, h * 0.62);
+  sky.addColorStop(0, "#1e4b8f"); sky.addColorStop(0.55, "#74a8d8"); sky.addColorStop(1, "#f2b872");
+  g.fillStyle = sky; g.fillRect(0, 0, w, h * 0.62);
+  g.fillStyle = "#ffe89a"; g.beginPath(); g.arc(w * 0.74, h * 0.25, h * 0.14, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#3f536e"; g.beginPath(); g.moveTo(0, h * 0.62); g.lineTo(w * 0.28, h * 0.28); g.lineTo(w * 0.58, h * 0.62); g.fill();
+  g.fillStyle = "#2b6e44"; g.fillRect(0, h * 0.62, w, h * 0.38);
+  // Warm skin-tone portrait oval + retro color bars
+  g.fillStyle = "#e6b48a"; g.beginPath(); g.ellipse(w * 0.24, h * 0.52, w * 0.11, h * 0.22, 0, 0, Math.PI * 2); g.fill();
+  const sw = ["#d93829","#f2b705","#2ca05a","#2574d4","#9c4dcc","#ffffff","#808080","#181818"];
+  sw.forEach((col, i) => { g.fillStyle = col; g.fillRect(Math.floor(i * w / sw.length), Math.floor(h * 0.82), Math.ceil(w / sw.length), Math.ceil(h * 0.18)); });
+  const rgba = g.getImageData(0, 0, w, h).data;
+  _baseSceneCache = { w, h, rgba };
+  return rgba;
+}
+
+function renderStaticThumb(f, w = 160, h = 96) {
+  const key = (f ? f.id : "__orig__") + "_" + w + "x" + h;
+  if (f && STATIC_THUMB_CACHE[key]) return STATIC_THUMB_CACHE[key];
+  const src = _getBaseScene(w, h);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const g = cv.getContext("2d");
+  const img = g.createImageData(w, h);
+  const d = img.data;
+  if (!f) { d.set(src); g.putImageData(img, 0, 0); return cv.toDataURL("image/png"); }
+  const lut = _buildLutJS(f);
+  const flags = f.flags || 0, isBayer = !!(flags & 1), isMono = !!(flags & 4);
+  const us = (f.u_scale ?? 64) / 64, vs = (f.v_scale ?? 64) / 64;
+  const scan = f.scan || 0, vig = f.vig || 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4;
+      const r = src[p], gr = src[p + 1], b = src[p + 2];
+      let Y = Math.round(0.299 * r + 0.587 * gr + 0.114 * b);
+      let U = Math.round(-0.169 * r - 0.331 * gr + 0.500 * b + 128);
+      let V = Math.round(0.500 * r - 0.419 * gr - 0.081 * b + 128);
+      if (isBayer) Y = Math.max(0, Math.min(255, Y + _BAYER4[((y & 3) << 2) | (x & 3)]));
+      Y = lut[Y];
+      if (scan && (y & 1)) Y = Math.max(0, Y - scan * 12);
+      if (vig) {
+        const dx = (x - w * 0.5) / (w * 0.5), dy = (y - h * 0.5) / (h * 0.5);
+        Y = Math.max(0, Math.round(Y - (dx * dx + dy * dy) * vig * 7));
+      }
+      if (isMono) { U = f.mono_u ?? 128; V = f.mono_v ?? 128; }
+      else {
+        const du = Y < 85 ? (f.du_shd || 0) : (Y > 170 ? (f.du_hi || 0) : (f.du_mid || 0));
+        const dv = Y < 85 ? (f.dv_shd || 0) : (Y > 170 ? (f.dv_hi || 0) : (f.dv_mid || 0));
+        U = Math.max(0, Math.min(255, Math.round(128 + (U - 128) * us + du)));
+        V = Math.max(0, Math.min(255, Math.round(128 + (V - 128) * vs + dv)));
+      }
+      const R = Math.max(0, Math.min(255, Math.round(Y + 1.402 * (V - 128))));
+      const G = Math.max(0, Math.min(255, Math.round(Y - 0.344136 * (U - 128) - 0.714136 * (V - 128))));
+      const B = Math.max(0, Math.min(255, Math.round(Y + 1.772 * (U - 128))));
+      d[p] = R; d[p + 1] = G; d[p + 2] = B; d[p + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const url = cv.toDataURL("image/png");
+  if (f && f.id) STATIC_THUMB_CACHE[key] = url;
+  return url;
+}
+
+function showStaticModeBanner(cmdText) {
+  if (document.getElementById("staticModeBanner")) return;
+  const b = document.createElement("div");
+  b.id = "staticModeBanner";
+  b.style.cssText = "background:linear-gradient(90deg,#1e3a5f,#2b1e4a);border-bottom:1px solid #38bdf8;color:#e8ecf5;padding:8px 14px;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;";
+  b.innerHTML = '<span>📱 <b>Mobile / GitHub Pages App</b> — GBC Studio, SD Thermal Printer &amp; Ticket Generator work 100% offline!</span><button id="pwaInstallBtn" class="gb" style="display:none;padding:5px 11px;font-size:12px;">+ Install App</button>';
+  document.body.insertBefore(b, document.body.firstChild);
+  if (window._deferredPwaPrompt) {
+    const btn = document.getElementById("pwaInstallBtn");
+    btn.style.display = "inline-block";
+    btn.onclick = () => { window._deferredPwaPrompt.prompt(); window._deferredPwaPrompt = null; btn.style.display = "none"; };
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  window._deferredPwaPrompt = e;
+  const btn = document.getElementById("pwaInstallBtn");
+  if (btn) {
+    btn.style.display = "inline-block";
+    btn.onclick = () => { e.prompt(); window._deferredPwaPrompt = null; btn.style.display = "none"; };
+  }
+});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+async function init() {
+  let binsRes, filtRes, gbcRes;
+  try {
+    [binsRes, filtRes, gbcRes] = await Promise.all([api("/api/bins"), api("/api/filters"), api("/api/gbc-assets")]);
+  } catch (e) {
+    IS_STATIC_MODE = true;
+    showStaticModeBanner("python printer_sdk/web_printer.py");
+    binsRes = { bins: ["(Local SDK required to patch .Bin)"] };
+    filtRes = {
+      filters: STATIC_FILTERS,
+      default_selection: ["gbpocket","gbcam","gbcolor","ps1","mac1bit","liminal","vaporwave","synthwave","cyberpunk","portra400","gold200","superia400","ccd2000","vhs","cinestill800t","trix400"],
+      max_standard: 22,
+      max_expanded: 32,
+    };
+    gbcRes = { borders: [], stamps: [] };
+  }
+  populateBins(binsRes.bins);
+  allFilters = filtRes.filters;
+  defaultSel = filtRes.default_selection;
+  maxStandard = filtRes.max_standard;
+  maxExpanded = filtRes.max_expanded;
+  selectedIds = allFilters.slice(0, 22).map(f => f.id);
+  renderFilters();
+  renderQueue();
+  gbcBorderList = gbcRes.borders;
+  gbcStampList = gbcRes.stamps;
+  initGbcSim();
+  initSdPrinter();
+  if (IS_STATIC_MODE && window.innerWidth <= 768) {
+    const sdTab = document.querySelector('.tab[data-tab="sdprint"]');
+    if (sdTab) sdTab.click();
+  }
+}
+
+function populateBins(bins, keep) {
+  const sel = document.getElementById("binSelect");
+  const prev = keep || sel.value;
+  sel.innerHTML = "";
+  bins.forEach(b => {
+    const o = document.createElement("option");
+    o.value = b; o.textContent = b;
+    sel.appendChild(o);
+  });
+  if (bins.includes(prev)) sel.value = prev;
+}
+async function refreshBins() { populateBins((await api("/api/bins")).bins); toast("Refreshed .Bin list"); }
+
+function renderFilters() {
+  const grid = document.getElementById("filterGrid");
+  grid.innerHTML = "";
+  allFilters.forEach(f => {
+    const idx = selectedIds.indexOf(f.id);
+    const c = document.createElement("div");
+    c.className = "fcard" + (idx >= 0 ? " selected" : "");
+    c.onclick = () => toggleFilter(f.id);
+    c.innerHTML = `
+      ${idx >= 0 ? `<div class="fslot">#${idx}</div>` : ""}
+      <img src="${IS_STATIC_MODE ? renderStaticThumb(f) : `/api/thumb?id=${encodeURIComponent(f.id)}`}" alt="${f.name}" loading="lazy" />
+      <div class="fbody"><div class="fname">${f.name}</div><div class="fdesc">${f.desc || f.id}</div></div>
+    `;
+    grid.appendChild(c);
+  });
+}
+
+function toggleFilter(id) {
+  const maxF = currentMaxFilters();
+  const idx = selectedIds.indexOf(id);
+  if (idx >= 0) selectedIds.splice(idx, 1);
+  else {
+    if (selectedIds.length >= maxF) return toast(`Max ${maxF} filters`);
+    selectedIds.push(id);
+  }
+  renderFilters(); renderQueue();
+}
+function selectDefault() { selectedIds = defaultSel.filter(id => allFilters.some(f => f.id === id)); renderFilters(); renderQueue(); }
+function selectAll() { selectedIds = allFilters.slice(0, currentMaxFilters()).map(f => f.id); renderFilters(); renderQueue(); }
+function clearSelection() { selectedIds = []; renderFilters(); renderQueue(); }
+function moveSlot(idx, dir) {
+  const ni = idx + dir;
+  if (ni < 0 || ni >= selectedIds.length) return;
+  [selectedIds[idx], selectedIds[ni]] = [selectedIds[ni], selectedIds[idx]];
+  renderFilters(); renderQueue();
+}
+
+function renderQueue() {
+  const maxF = currentMaxFilters();
+  const cap = document.getElementById("optStripGames").checked ? 13064 : 6420;
+  const n = selectedIds.length;
+  document.getElementById("slotCounter").textContent = `${n} / ${maxF}`;
+  const bytesUsed = n ? 2852 + n * 160 : 0;
+  document.getElementById("capBar").style.width = Math.min(100, Math.round((bytesUsed / cap) * 100)) + "%";
+  document.getElementById("capText").textContent = `${bytesUsed.toLocaleString()} / ${cap.toLocaleString()} bytes SDRAM (${Math.max(0, cap - bytesUsed).toLocaleString()} B free)`;
+  document.getElementById("buildBtn").disabled = (n === 0);
+  const list = document.getElementById("slotList");
+  if (!n) { list.innerHTML = `<div class="muted" style="padding:10px;text-align:center">Select filters on the left</div>`; return; }
+  const byId = Object.fromEntries(allFilters.map(f => [f.id, f]));
+  list.innerHTML = "";
+  selectedIds.forEach((id, i) => {
+    const row = document.createElement("div");
+    row.className = "slot-item";
+    row.innerHTML = `
+      <div><span class="slot-num">${String(i).padStart(2,"0")}</span><b>${byId[id]?.name || id}</b></div>
+      <div class="row" style="gap:4px">
+        <button style="padding:2px 6px" onclick="moveSlot(${i},-1)" ${i===0?"disabled":""}>&uarr;</button>
+        <button style="padding:2px 6px" onclick="moveSlot(${i},1)" ${i===n-1?"disabled":""}>&darr;</button>
+        <button class="danger" style="padding:2px 6px" onclick="toggleFilter('${id}')">&times;</button>
+      </div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+async function buildFirmware() {
+  const btn = document.getElementById("buildBtn");
+  const out = document.getElementById("buildResult");
+  const base = document.getElementById("binSelect").value;
+  if (!base) return toast("Select a 4 MiB .Bin first");
+  btn.disabled = true; btn.textContent = "Assembling & Simulating on OR1K..."; out.innerHTML = "";
+  try {
+    if (IS_STATIC_MODE) { toast("Download the SDK & run printer_sdk/web_printer.py locally to build .Bin firmware!"); return; }
+    const res = await api("/api/build", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        base, filters: selectedIds,
+        date_style: document.getElementById("optDateStyle").value,
+        dither: document.getElementById("optDither").value,
+        osd_banner: document.getElementById("optOsd").checked,
+        uv_swap: document.getElementById("optUvSwap").checked,
+        gb_ui_theme: document.getElementById("optGbTheme").checked,
+        gb_borders_pack: document.getElementById("optGbBorders").checked,
+        zoom_to_border: document.getElementById("optZoomBorder").checked,
+        mute_boot_music: document.getElementById("optMuteBoot").checked,
+        auto_delete_destbin: document.getElementById("optDelDestBin").checked,
+        usb_print_unlock: document.getElementById("optUsbPrint").checked,
+        gbc_exact_print: document.getElementById("optGbcExact").checked,
+        hide_games_music: document.getElementById("optHideGamesMusic").checked,
+        strip_games: document.getElementById("optStripGames").checked,
+        strip_music: false,
+        strip_languages: document.getElementById("optStripLang").checked,
+        mute_audio: document.getElementById("optMuteAudio").checked,
+      }),
+    });
+    populateBins(res.bins, base);
+    const ts = Date.now();
+    out.innerHTML = `
+      <div class="dl-box">
+        <div style="font-weight:700;color:#4ade80;margin-bottom:6px">
+          OR1K Verified (${res.sim_stats.length} filters &bull; ${res.engine_bytes}/${res.engine_cap} B @ ${res.engine_addr})
+        </div>
+        <div class="muted mono" style="margin-bottom:8px">
+          Flash Saved: <b>${(res.flash_saved_bytes/1024).toFixed(1)} KB</b> &bull; Date Font: <b>${res.date_style}</b> &bull; Custom Borders/Logos: <b>${res.custom_resources}</b>
+        </div>
+        <div>
+          <a href="${res.downloads.sd_bin}?t=${ts}">Download DestBin.bin (SD Auto-Flash)</a>
+          <a class="sec" href="${res.downloads.spi_bin}?t=${ts}">Download printer_custom.Bin (SPI)</a>
+        </div>
+        <img class="preview-sheet" src="${res.downloads.preview_png}?t=${ts}" />
+      </div>
+    `;
+    toast("4 MiB Printer Firmware built & verified!");
+  } catch (e) {
+    out.innerHTML = `<div class="badge err" style="margin-top:8px">${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "Build & Verify 4 MiB Printer Firmware (OR1K)";
+  }
+}
+
+/* ==================== TAB 2: GAME BOY CAMERA + THERMAL PRINTER SIM ==================== */
+const GBC_PALETTES = {
+  dmg:     [[15,56,15], [48,98,48], [139,172,15], [155,188,15]],
+  pocket:  [[16,18,16], [82,86,82], [164,168,164], [228,232,224]],
+  sgb:     [[32,16,8], [116,76,40], [196,156,100], [248,232,196]],
+  vboy:    [[16,0,0], [96,0,0], [184,0,0], [255,32,32]],
+  thermal: [[12,12,14], [85,85,88], [175,175,178], [248,246,240]],
+};
+const BAYER4 = [
+  [ 0,  8,  2, 10],
+  [12,  4, 14,  6],
+  [ 3, 11,  1,  9],
+  [15,  7, 13,  5],
+];
+
+let gbcSrcCanvas = document.createElement("canvas");
+gbcSrcCanvas.width = 128; gbcSrcCanvas.height = 112;
+let gbcBorderImg = null;
+let gbcStampSheetImg = null;
+let selectedStampRect = { x: 0, y: 0, w: 16, h: 16 };
+let placedStamps = [];
+let webcamStream = null, webcamRaf = null;
+
+function initGbcSim() {
+  // Draw nice default demo portrait scene into gbcSrcCanvas
+  const ctx = gbcSrcCanvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 128, 112);
+  grad.addColorStop(0, "#1d3557"); grad.addColorStop(0.5, "#457b9d"); grad.addColorStop(1, "#f1faee");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 128, 112);
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(64, 46, 24, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#222"; ctx.fillRect(54, 40, 5, 5); ctx.fillRect(69, 40, 5, 5);
+  ctx.beginPath(); ctx.arc(64, 52, 9, 0.15*Math.PI, 0.85*Math.PI); ctx.lineWidth = 3; ctx.strokeStyle = "#222"; ctx.stroke();
+  ctx.fillStyle = "#111"; ctx.font = "bold 10px monospace"; ctx.textAlign = "center"; ctx.fillText("ORCA GBC 1998", 64, 98);
+
+  // Populate borders strip
+  const strip = document.getElementById("gbcBorderStrip");
+  strip.innerHTML = "";
+  gbcBorderList.forEach((fn, i) => {
+    const img = document.createElement("img");
+    img.src = "/api/gbc-border/" + encodeURIComponent(fn);
+    img.className = "border-thumb";
+    img.title = fn;
+    img.onclick = () => selectGbcBorder(fn, img);
+    strip.appendChild(img);
+    if (i === 0) selectGbcBorder(fn, img);
+  });
+
+  // Populate stamp sheet dropdown
+  const sel = document.getElementById("gbcStampSheet");
+  sel.innerHTML = "";
+  gbcStampList.forEach(fn => {
+    const o = document.createElement("option");
+    o.value = fn; o.textContent = fn.replace("_Gfx.png", "");
+    sel.appendChild(o);
+  });
+  if (gbcStampList.length) loadStampSheet();
+
+  // Click on GBC canvas to place stamp
+  document.getElementById("gbcCanvas").addEventListener("click", (ev) => {
+    if (!gbcStampSheetImg) return;
+    const rect = ev.target.getBoundingClientRect();
+    const x = Math.round(((ev.clientX - rect.left) / rect.width) * 160) - 8;
+    const y = Math.round(((ev.clientY - rect.top) / rect.height) * 144) - 8;
+    placedStamps.push({ img: gbcStampSheetImg, sx: selectedStampRect.x, sy: selectedStampRect.y, x, y });
+    renderGbc();
+  });
+
+  renderGbc();
+}
+
+function selectGbcBorder(fn, el) {
+  document.querySelectorAll(".border-thumb").forEach(t => t.classList.remove("active"));
+  if (!fn) { gbcBorderImg = null; renderGbc(); return; }
+  if (el) el.classList.add("active");
+  const img = new Image();
+  img.onload = () => { gbcBorderImg = img; renderGbc(); };
+  img.src = "/api/gbc-border/" + encodeURIComponent(fn);
+}
+
+function loadStampSheet() {
+  const fn = document.getElementById("gbcStampSheet").value;
+  if (!fn) return;
+  const img = new Image();
+  img.onload = () => {
+    gbcStampSheetImg = img;
+    const c = document.getElementById("stampSheetCanvas");
+    c.width = img.width * 2; c.height = img.height * 2;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    c.onclick = (ev) => {
+      const r = c.getBoundingClientRect();
+      const gx = Math.floor(((ev.clientX - r.left) / r.width) * (img.width / 16)) * 16;
+      const gy = Math.floor(((ev.clientY - r.top) / r.height) * (img.height / 16)) * 16;
+      selectedStampRect = { x: gx, y: gy, w: 16, h: 16 };
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2;
+      ctx.strokeRect(gx * 2 + 1, gy * 2 + 1, 30, 30);
+      toast(`Stamp selected (${gx},${gy}) — click photo to place!`);
+    };
+  };
+  img.src = "/api/gbc-stamp/" + encodeURIComponent(fn);
+}
+function undoStamp() { placedStamps.pop(); renderGbc(); }
+function clearStamps() { placedStamps = []; renderGbc(); }
+
+function loadGbcImage(input) {
+  const f = input.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const ctx = gbcSrcCanvas.getContext("2d");
+    // Center-crop to 128x112
+    const scale = Math.max(128 / img.width, 112 / img.height);
+    const dw = img.width * scale, dh = img.height * scale;
+    ctx.drawImage(img, (128 - dw)/2, (112 - dh)/2, dw, dh);
+    renderGbc();
+  };
+  img.src = URL.createObjectURL(f);
+  input.value = "";
+}
+
+async function toggleWebcam() {
+  const btn = document.getElementById("webcamBtn");
+  const vid = document.getElementById("webcamVid");
+  if (webcamStream) {
+    webcamStream.getTracks().forEach(t => t.stop());
+    webcamStream = null; cancelAnimationFrame(webcamRaf);
+    btn.textContent = "Start Webcam"; return;
+  }
+  try {
+    webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+    vid.srcObject = webcamStream;
+    btn.textContent = "Stop Webcam";
+    const loop = () => {
+      if (!webcamStream) return;
+      if (vid.readyState >= 2) {
+        const ctx = gbcSrcCanvas.getContext("2d");
+        const scale = Math.max(128 / vid.videoWidth, 112 / vid.videoHeight);
+        const dw = vid.videoWidth * scale, dh = vid.videoHeight * scale;
+        ctx.drawImage(vid, (128 - dw)/2, (112 - dh)/2, dw, dh);
+        renderGbc();
+      }
+      webcamRaf = requestAnimationFrame(loop);
+    };
+    loop();
+  } catch (e) { toast("Webcam error: " + e.message); }
+}
+function snapWebcam() { if (webcamStream) toggleWebcam(); toast("Snapped!"); }
+
+function renderGbc() {
+  const exp = parseInt(document.getElementById("gbcExp").value, 10);
+  const con = parseInt(document.getElementById("gbcCon").value, 10) / 100;
+  const edge = parseInt(document.getElementById("gbcEdge").value, 10) / 100;
+  const mirror = document.getElementById("gbcMirror").checked;
+  const invert = document.getElementById("gbcInvert").checked;
+  const pal = GBC_PALETTES[document.getElementById("gbcPalette").value] || GBC_PALETTES.dmg;
+  const dmode = document.getElementById("gbcDither").value;
+  document.getElementById("vGbcExp").textContent = exp;
+  document.getElementById("vGbcCon").textContent = Math.round(con * 100);
+  document.getElementById("vGbcEdge").textContent = Math.round(edge * 100);
+
+  const src = gbcSrcCanvas.getContext("2d").getImageData(0, 0, 128, 112).data;
+  const lum = new Float32Array(128 * 112);
+  for (let y = 0; y < 112; y++) {
+    for (let x = 0; x < 128; x++) {
+      const sx = mirror ? (127 - x) : x;
+      const i = (y * 128 + sx) * 4;
+      let v = 0.299 * src[i] + 0.587 * src[i+1] + 0.114 * src[i+2];
+      v = (v - 128) * con + 128 + exp;
+      if (invert) v = 255 - v;
+      lum[y * 128 + x] = Math.max(0, Math.min(255, v));
+    }
+  }
+  // M64282FP 2D edge enhancement
+  if (edge > 0) {
+    const copy = new Float32Array(lum);
+    for (let y = 1; y < 111; y++) {
+      for (let x = 1; x < 127; x++) {
+        const idx = y * 128 + x;
+        const avg = (copy[idx-1] + copy[idx+1] + copy[idx-128] + copy[idx+128]) * 0.25;
+        lum[idx] = Math.max(0, Math.min(255, copy[idx] + (copy[idx] - avg) * edge * 2.2));
+      }
+    }
+  }
+
+  // Quantize to 4 shades (0..3)
+  const shades = new Uint8Array(128 * 112);
+  if (dmode === "bayer4" || dmode === "bayer2") {
+    for (let y = 0; y < 112; y++) {
+      for (let x = 0; x < 128; x++) {
+        const b = dmode === "bayer4" ? (BAYER4[y & 3][x & 3] - 7.5) * 4.5 : ((((y&1)<<1)|(x&1)) - 1.5) * 14;
+        const v = Math.max(0, Math.min(255, lum[y * 128 + x] + b));
+        shades[y * 128 + x] = Math.min(3, Math.floor((v * 4) / 256));
+      }
+    }
+  } else if (dmode === "atkinson") {
+    const err = new Float32Array(lum);
+    for (let y = 0; y < 112; y++) {
+      for (let x = 0; x < 128; x++) {
+        const i = y * 128 + x;
+        const old = err[i];
+        const nv = old < 128 ? 0 : 255;
+        shades[i] = nv ? 3 : 0;
+        const e = (old - nv) / 8;
+        if (x+1 < 128) err[i+1] += e;
+        if (x+2 < 128) err[i+2] += e;
+        if (y+1 < 112) {
+          if (x > 0) err[i+127] += e;
+          err[i+128] += e;
+          if (x+1 < 128) err[i+129] += e;
+        }
+        if (y+2 < 112) err[i+256] += e;
+      }
+    }
+  } else {
+    const err = new Float32Array(lum);
+    for (let y = 0; y < 112; y++) {
+      for (let x = 0; x < 128; x++) {
+        const i = y * 128 + x;
+        const q = Math.max(0, Math.min(3, Math.round((err[i] * 3) / 255)));
+        shades[i] = q;
+        const e = err[i] - q * 85;
+        if (x+1 < 128) err[i+1] += e * 7/16;
+        if (y+1 < 112) {
+          if (x > 0) err[i+127] += e * 3/16;
+          err[i+128] += e * 5/16;
+          if (x+1 < 128) err[i+129] += e * 1/16;
+        }
+      }
+    }
+  }
+
+  const outC = document.getElementById("gbcCanvas");
+  const ctx = outC.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  // Fill background with border or lightest shade
+  ctx.fillStyle = `rgb(${pal[3].join(",")})`;
+  ctx.fillRect(0, 0, 160, 144);
+  if (gbcBorderImg) {
+    // Remap border image grayscale to selected GBC palette!
+    const tmp = document.createElement("canvas");
+    tmp.width = 160; tmp.height = 144;
+    const tctx = tmp.getContext("2d");
+    tctx.drawImage(gbcBorderImg, 0, 0, 160, 144);
+    const bd = tctx.getImageData(0, 0, 160, 144);
+    for (let i = 0; i < bd.data.length; i += 4) {
+      const g = (bd.data[i] + bd.data[i+1] + bd.data[i+2]) / 3;
+      const q = Math.min(3, Math.floor((g * 4) / 256));
+      bd.data[i] = pal[q][0]; bd.data[i+1] = pal[q][1]; bd.data[i+2] = pal[q][2]; bd.data[i+3] = 255;
+    }
+    tctx.putImageData(bd, 0, 0);
+    ctx.drawImage(tmp, 0, 0);
+  }
+
+  // Draw 128x112 photo centered at (16, 16)
+  const photoImg = ctx.createImageData(128, 112);
+  for (let i = 0; i < 128 * 112; i++) {
+    const c = pal[shades[i]];
+    photoImg.data[i*4] = c[0]; photoImg.data[i*4+1] = c[1]; photoImg.data[i*4+2] = c[2]; photoImg.data[i*4+3] = 255;
+  }
+  ctx.putImageData(photoImg, 16, 16);
+
+  // Draw placed stamps
+  placedStamps.forEach(st => {
+    const tmp = document.createElement("canvas");
+    tmp.width = 16; tmp.height = 16;
+    const tctx = tmp.getContext("2d");
+    tctx.drawImage(st.img, st.sx, st.sy, 16, 16, 0, 0, 16, 16);
+    const sd = tctx.getImageData(0, 0, 16, 16);
+    for (let i = 0; i < sd.data.length; i += 4) {
+      const g = (sd.data[i] + sd.data[i+1] + sd.data[i+2]) / 3;
+      if (g > 220) { sd.data[i+3] = 0; continue; } // white = transparent
+      const q = Math.min(3, Math.floor((g * 4) / 256));
+      sd.data[i] = pal[q][0]; sd.data[i+1] = pal[q][1]; sd.data[i+2] = pal[q][2]; sd.data[i+3] = 255;
+    }
+    tctx.putImageData(sd, 0, 0);
+    ctx.drawImage(tmp, st.x, st.y);
+  });
+}
+
+function printGbcThermal() {
+  const srcC = document.getElementById("gbcCanvas");
+  const rc = document.getElementById("receiptCanvas");
+  rc.width = 384; rc.height = 346;
+  const ctx = rc.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  // Convert current GBC canvas to monochrome thermal paper printout
+  const tmp = document.createElement("canvas"); tmp.width = 160; tmp.height = 144;
+  const tctx = tmp.getContext("2d"); tctx.drawImage(srcC, 0, 0);
+  const d = tctx.getImageData(0, 0, 160, 144);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const g = 0.299*d.data[i] + 0.587*d.data[i+1] + 0.114*d.data[i+2];
+    const v = g < 60 ? 22 : g < 120 ? 95 : g < 185 ? 180 : 246;
+    d.data[i] = v; d.data[i+1] = v; d.data[i+2] = Math.max(0, v - 4);
+  }
+  tctx.putImageData(d, 0, 0);
+  ctx.fillStyle = "#f6f4ec"; ctx.fillRect(0, 0, 384, 346);
+  ctx.drawImage(tmp, 32, 29, 320, 288);
+  document.getElementById("receiptCaptionOut").textContent = document.getElementById("gbcCaption").value.trim();
+
+  const wrap = document.getElementById("receiptWrap");
+  wrap.style.maxHeight = "0px"; wrap.style.paddingTop = "0"; wrap.style.paddingBottom = "0";
+  setTimeout(() => { wrap.style.maxHeight = "520px"; wrap.style.paddingTop = "12px"; wrap.style.paddingBottom = "18px"; }, 50);
+  toast("Printing on simulated 384-dot thermal receipt paper!");
+}
+
+function downloadGbcSdCard() {
+  // Export crisp 640x480 monochrome baseline JPEG ready for camera's PHOTO/ folder!
+  const out = document.createElement("canvas"); out.width = 640; out.height = 480;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 640, 480);
+  ctx.imageSmoothingEnabled = false;
+  const srcC = document.getElementById("gbcCanvas");
+  // Convert to high-contrast B&W for crisp thermal burning
+  const tmp = document.createElement("canvas"); tmp.width = 160; tmp.height = 144;
+  const tctx = tmp.getContext("2d"); tctx.drawImage(srcC, 0, 0);
+  const d = tctx.getImageData(0, 0, 160, 144);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const g = 0.299*d.data[i] + 0.587*d.data[i+1] + 0.114*d.data[i+2];
+    const v = g < 60 ? 0 : g < 120 ? 85 : g < 185 ? 175 : 255;
+    d.data[i] = v; d.data[i+1] = v; d.data[i+2] = v;
+  }
+  tctx.putImageData(d, 0, 0);
+  ctx.drawImage(tmp, 80, 24, 480, 432);
+  const cap = document.getElementById("gbcCaption").value.trim();
+  if (cap) {
+    ctx.fillStyle = "#000"; ctx.font = "bold 20px monospace"; ctx.textAlign = "center";
+    ctx.fillText(cap, 320, 472);
+  }
+  const a = document.createElement("a");
+  a.href = out.toDataURL("image/jpeg", 0.92);
+  a.download = "PHO08001.JPG";
+  a.click();
+  toast("Saved PHO08001.JPG — copy into microSD PHOTO/ folder & print in SD PRNT!");
+}
+
+/* ==================== TAB 3: SD CARD CUSTOM IMAGE PRINTER ==================== */
+let sdSrcImg = null;
+function initSdPrinter() {
+  const c = document.getElementById("sdPrintCanvas");
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f6f4ec"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#444"; ctx.font = "bold 14px monospace"; ctx.textAlign = "center";
+  ctx.fillText("Upload any image to preview", 192, 136);
+  ctx.fillText("384-dot thermal printout", 192, 158);
+}
+
+function loadSdPrintImg(input) {
+  const f = input.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => { sdSrcImg = img; renderSdPrint(); };
+  img.src = URL.createObjectURL(f);
+  input.value = "";
+}
+
+function renderSdPrint() {
+  const bright = parseInt(document.getElementById("sdBright").value, 10);
+  const con = parseInt(document.getElementById("sdCon").value, 10) / 100;
+  const rot = document.getElementById("sdRotate").checked;
+  const inv = document.getElementById("sdInvert").checked;
+  const mode = document.getElementById("sdDither").value;
+  document.getElementById("vSdBright").textContent = bright;
+  document.getElementById("vSdCon").textContent = Math.round(con * 100);
+  if (!sdSrcImg) return;
+
+  // Thermal paper width is fixed at 384 dots; make printout length dynamic to match
+  // the exact image aspect ratio (no cropping, no squeezing, no wasted margins!).
+  const W = 384;
+  const effW = rot ? sdSrcImg.height : sdSrcImg.width;
+  const effH = rot ? sdSrcImg.width : sdSrcImg.height;
+  const H = Math.max(64, Math.min(1200, Math.round((W * effH) / effW)));
+  const c = document.getElementById("sdPrintCanvas");
+  c.width = W; c.height = H;
+  const dimEl = document.getElementById("sdDimInfo");
+  if (dimEl) dimEl.textContent = `${W} × ${H} dots (~48 × ${Math.round(H / 8)} mm)`;
+
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  if (rot) {
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(sdSrcImg, -H / 2, -W / 2, H, W);
+  } else {
+    ctx.drawImage(sdSrcImg, 0, 0, W, H);
+  }
+  ctx.restore();
+
+  const id = ctx.getImageData(0, 0, W, H);
+  const buf = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    let v = 0.299*id.data[i*4] + 0.587*id.data[i*4+1] + 0.114*id.data[i*4+2];
+    v = (v - 128) * con + 128 + bright;
+    if (inv) v = 255 - v;
+    buf[i] = Math.max(0, Math.min(255, v));
+  }
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      let outV = 255;
+      if (mode === "gray") {
+        outV = Math.round(buf[i]);
+      } else if (mode === "thresh") {
+        outV = buf[i] < 128 ? 0 : 255;
+      } else if (mode === "bayer4") {
+        const b = (BAYER4[y & 3][x & 3] - 7.5) * 4.5;
+        const q = Math.min(3, Math.floor(Math.max(0, Math.min(255, buf[i] + b)) * 4 / 256));
+        outV = q * 85;
+      } else if (mode === "atkinson") {
+        const old = buf[i]; outV = old < 128 ? 0 : 255;
+        const e = (old - outV) / 8;
+        if (x+1 < W) buf[i+1] += e;
+        if (x+2 < W) buf[i+2] += e;
+        if (y+1 < H) { if (x>0) buf[i+W-1]+=e; buf[i+W]+=e; if (x+1<W) buf[i+W+1]+=e; }
+        if (y+2 < H) buf[i+2*W] += e;
+      } else {
+        const old = buf[i]; outV = old < 128 ? 0 : 255;
+        const e = old - outV;
+        if (x+1 < W) buf[i+1] += e*7/16;
+        if (y+1 < H) { if (x>0) buf[i+W-1]+=e*3/16; buf[i+W]+=e*5/16; if (x+1<W) buf[i+W+1]+=e*1/16; }
+      }
+      id.data[i*4] = outV; id.data[i*4+1] = outV; id.data[i*4+2] = outV; id.data[i*4+3] = 255;
+    }
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+function downloadSdPrintJpg() {
+  if (!sdSrcImg) return toast("Choose an image first!");
+  // The 2512J Playback thermal printer (0x0204BD90) prints PHOTO/*.JPG onto 672x384:
+  //   - Landscape / unrotated images (width >= height): fit directly upright onto 672x384 (ZERO wasted half-page!)
+  //   - Portrait / rotated-90° tall strips (height > width): rotate -90° onto 672x384 so the long edge runs along the 672-dot paper feed!
+  const src = document.getElementById("sdPrintCanvas");
+  const out = document.createElement("canvas");
+  out.width = 672; out.height = 384;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 672, 384);
+  ctx.imageSmoothingEnabled = false;
+  if (src.height > src.width) {
+    // Tall/portrait strip -> rotate -90° so 384 maps across thermal head (384) and height maps along feed (up to 672)
+    const scale = Math.min(672 / src.height, 384 / src.width);
+    const dw = Math.round(src.height * scale);
+    const dh = Math.round(src.width * scale);
+    ctx.save();
+    ctx.translate(672 / 2, 384 / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(src, -dh / 2, -dw / 2, dh, dw);
+    ctx.restore();
+  } else {
+    // Landscape/unrotated image -> draw directly upright filling 672x384 without excess blank paper!
+    const scale = Math.min(672 / src.width, 384 / src.height);
+    const dw = Math.round(src.width * scale);
+    const dh = Math.round(src.height * scale);
+    ctx.drawImage(src, Math.round((672 - dw) / 2), Math.round((384 - dh) / 2), dw, dh);
+  }
+
+  let fn = (document.getElementById("sdFilename").value.trim() || "PHO09001.JPG").toUpperCase();
+  if (!/^PHO\d{5}\.JPG$/.test(fn)) {
+    const digits = (fn.replace(/\D/g, "") || "09001").slice(-5).padStart(5, "0");
+    fn = `PHO${digits}.JPG`;
+    document.getElementById("sdFilename").value = fn;
+  }
+  const a = document.createElement("a");
+  a.href = out.toDataURL("image/jpeg", 0.94);
+  a.download = fn;
+  a.click();
+  toast(`Saved ${fn} (672×384 native thermal strip) — copy to microSD PHOTO/ & print in SD PRNT!`);
+}
+
+/* ==================== TAB 4: FUNNY TICKET / VIOLATION GENERATOR ==================== */
+const TICKET_PRESETS = {
+  awoo: {
+    agency: "AWOO ENFORCEMENT DEPT.",
+    sub: "OFFICIAL NOTICE OF VIOLATION",
+    title: "AWOO VIOLATION",
+    fine: "$350.00 FEE",
+    name: "LOCAL GOOD BOY",
+    code: "CODE §621-AWOO",
+    body: "UNAUTHORIZED HOWLING DETECTED IN A PUBLIC ZONE.\nNO VALID AWOO PERMIT PRESENTED.\nPAYABLE IN SNACKS OR $350 CASH.",
+    officer: "OFC. ORCA #09",
+    stamp: "GUILTY",
+  },
+  parking: {
+    agency: "MUNICIPAL PARKING AUTH.",
+    sub: "PARKING CITATION #404",
+    title: "ILLEGAL PARKING",
+    fine: "$120.00 FINE",
+    name: "THE DRIVER",
+    code: "SECT. 42.0-B",
+    body: "VEHICLE PARKED IN A NO-CHILL ZONE.\nWHEELS NOT ALIGNED WITH VIBES.\nTOWING BY GIANT HAMSTER PENDING.",
+    officer: "OFC. BEEP #12",
+    stamp: "FINE DUE",
+  },
+  speed: {
+    agency: "HIGHWAY VIBE PATROL",
+    sub: "RADAR SPEEDING TICKET",
+    title: "TOO FAST 2 FURIOUS",
+    fine: "$250.00 FINE",
+    name: "SPEED DEMON",
+    code: "99 MPH / 25 ZONE",
+    body: "CLOCKED ZOOMING AT LUDICROUS SPEED.\nEXCESSIVE DRIFTING AROUND CORNERS.\nSLOW DOWN AND TAKE A PHOTO.",
+    officer: "SGT. TURBO #88",
+    stamp: "URGENT",
+  },
+  silly: {
+    agency: "BUREAU OF SILLINESS",
+    sub: "CLASS-A GOOFY CITATION",
+    title: "EXCESSIVE SILLINESS",
+    fine: "$69.00 FEE",
+    name: "CHIEF GOOFBALL",
+    code: "ACT 1998-GBC",
+    body: "CAUGHT BEING WAY TOO SILLY WITHOUT\nA PROPER GOVERNMENT LICENSE.\nMANDATORY HIGH-FIVE REQUIRED.",
+    officer: "INSP. PIXEL #01",
+    stamp: "GUILTY",
+  },
+  receipt: {
+    agency: "ORCA MART 24/7",
+    sub: "CUSTOMER COPY - THANK YOU!",
+    title: "OFFICIAL RECEIPT",
+    fine: "TOTAL: $0.00",
+    name: "VIP CUSTOMER",
+    code: "TXN #0001998",
+    body: "1x GOOD VIBES .............. FREE\n1x EXTRA SNACKS ............ FREE\n1x GAME BOY PHOTO .......... FREE",
+    officer: "CASHIER: ORCA",
+    stamp: "PAID",
+  },
+};
+
+function applyTicketPreset(key) {
+  const p = TICKET_PRESETS[key]; if (!p) return;
+  document.getElementById("tkAgency").value = p.agency;
+  document.getElementById("tkSub").value = p.sub;
+  document.getElementById("tkTitle").value = p.title;
+  document.getElementById("tkFine").value = p.fine;
+  document.getElementById("tkName").value = p.name;
+  document.getElementById("tkCode").value = p.code;
+  document.getElementById("tkBody").value = p.body;
+  document.getElementById("tkOfficer").value = p.officer;
+  document.getElementById("tkStamp").value = p.stamp;
+  renderTicket();
+}
+
+function wrapLines(ctx, text, maxW) {
+  const out = [];
+  for (const rawLine of text.split(/\r?\n/)) {
+    const words = rawLine.split(/\s+/);
+    let cur = "";
+    for (const w of words) {
+      const test = cur ? cur + " " + w : w;
+      if (ctx.measureText(test).width > maxW && cur) { out.push(cur); cur = w; }
+      else cur = test;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+
+function renderTicket() {
+  const c = document.getElementById("ticketCanvas");
+  if (!c) return;
+  const W = 384, H = 672;
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#000000"; ctx.strokeStyle = "#000000";
+
+  // Outer receipt border
+  ctx.lineWidth = 4; ctx.strokeRect(10, 10, W - 20, H - 20);
+  ctx.lineWidth = 2; ctx.strokeRect(16, 16, W - 32, H - 32);
+
+  // Top black header banner
+  ctx.fillRect(22, 22, W - 44, 48);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 22px monospace"; ctx.textAlign = "center";
+  ctx.fillText((document.getElementById("tkAgency").value || "CITATION").toUpperCase().slice(0, 24), W / 2, 54);
+
+  // Subtitle + dashed divider
+  ctx.fillStyle = "#000000";
+  ctx.font = "bold 15px monospace";
+  ctx.fillText((document.getElementById("tkSub").value || "").toUpperCase().slice(0, 32), W / 2, 92);
+  ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(24, 104); ctx.lineTo(W - 24, 104); ctx.stroke(); ctx.setLineDash([]);
+
+  // Big Headline
+  ctx.font = "900 30px monospace";
+  const titleLines = wrapLines(ctx, (document.getElementById("tkTitle").value || "VIOLATION").toUpperCase(), W - 56);
+  let y = 142;
+  for (const ln of titleLines.slice(0, 2)) { ctx.fillText(ln, W / 2, y); y += 34; }
+
+  // Inverted Fine / Fee box
+  const fineBoxY = y - 6;
+  ctx.fillStyle = "#000000"; ctx.fillRect(36, fineBoxY, W - 72, 54);
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 32px monospace";
+  ctx.fillText((document.getElementById("tkFine").value || "$0.00").toUpperCase().slice(0, 16), W / 2, fineBoxY + 38);
+
+  // Metadata rows
+  ctx.fillStyle = "#000000"; ctx.textAlign = "left";
+  let my = fineBoxY + 82;
+  const now = new Date();
+  const dt = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  const rows = [
+    ["ISSUED TO:", (document.getElementById("tkName").value || "").toUpperCase()],
+    ["STATUTE:  ", (document.getElementById("tkCode").value || "").toUpperCase()],
+    ["DATE/TIME:", dt],
+    ["OFFICER:  ", (document.getElementById("tkOfficer").value || "").toUpperCase()],
+  ];
+  ctx.font = "bold 15px monospace";
+  for (const [k, v] of rows) {
+    ctx.fillText(k + " " + v.slice(0, 22), 28, my);
+    my += 24;
+  }
+
+  // Divider
+  ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(24, my - 6); ctx.lineTo(W - 24, my - 6); ctx.stroke(); ctx.setLineDash([]);
+  my += 22;
+
+  // Body text
+  ctx.font = "bold 15px monospace";
+  const bodyLines = wrapLines(ctx, (document.getElementById("tkBody").value || "").toUpperCase(), W - 56);
+  for (const ln of bodyLines.slice(0, 6)) { ctx.fillText(ln, 28, my); my += 22; }
+
+  // Optional rotated Stamp badge
+  const stamp = document.getElementById("tkStamp").value;
+  if (stamp && stamp !== "NONE") {
+    ctx.save();
+    ctx.translate(W - 102, my + 24);
+    ctx.rotate(-0.22);
+    ctx.lineWidth = 4; ctx.strokeRect(-72, -22, 144, 44);
+    ctx.font = "900 24px monospace"; ctx.textAlign = "center";
+    ctx.fillText(stamp, 0, 9);
+    ctx.restore();
+  }
+
+  // Barcode at bottom (deterministic from code + title)
+  const seedStr = (document.getElementById("tkCode").value + document.getElementById("tkTitle").value) || "AWOO621";
+  let bx = 38;
+  const by = H - 108;
+  for (let i = 0; bx < W - 44; i++) {
+    const ch = seedStr.charCodeAt(i % seedStr.length);
+    const barW = ((ch + i * 7) % 3) * 2 + 2;
+    const gapW = ((ch + i * 3) % 2) * 2 + 2;
+    if (bx + barW < W - 38) ctx.fillRect(bx, by, barW, 52);
+    bx += barW + gapW;
+  }
+  ctx.textAlign = "center"; ctx.font = "bold 14px monospace";
+  ctx.fillText("* " + (document.getElementById("tkCode").value || "CITATION").toUpperCase().slice(0, 22) + " *", W / 2, H - 34);
+
+  // Threshold to pure 1-bit B&W so thermal printer burns razor-sharp text
+  const id = ctx.getImageData(0, 0, W, H);
+  for (let i = 0; i < id.data.length; i += 4) {
+    const v = id.data[i] < 140 ? 0 : 255;
+    id.data[i] = v; id.data[i+1] = v; id.data[i+2] = v; id.data[i+3] = 255;
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+function downloadTicketJpg() {
+  renderTicket();
+  const src = document.getElementById("ticketCanvas");
+  // Rotate 384x672 upright ticket by -90° into exact 672x384 native thermal buffer (1:1 dot-for-dot!)
+  const out = document.createElement("canvas");
+  out.width = 672; out.height = 384;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 672, 384);
+  ctx.imageSmoothingEnabled = false;
+  ctx.save();
+  ctx.translate(672 / 2, 384 / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.drawImage(src, -384 / 2, -672 / 2, 384, 672);
+  ctx.restore();
+
+  let fn = (document.getElementById("tkFilename").value.trim() || "PHO09101.JPG").toUpperCase();
+  if (!/^PHO\d{5}\.JPG$/.test(fn)) {
+    const digits = (fn.replace(/\D/g, "") || "09101").slice(-5).padStart(5, "0");
+    fn = `PHO${digits}.JPG`;
+    document.getElementById("tkFilename").value = fn;
+  }
+  const a = document.createElement("a");
+  a.href = out.toDataURL("image/jpeg", 0.95);
+  a.download = fn;
+  a.click();
+  toast(`Saved ${fn} (384×672 exact 1:1 thermal ticket) — copy to microSD PHOTO/ & print in SD PRNT!`);
+}
+
+/* ==================== TAB 4: CAMERA BORDERS & BOOT LOGOS ==================== */
+function makeBlankJpegB64(w, h) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const ctx = c.getContext("2d"); ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, w, h);
+  return c.toDataURL("image/jpeg", 0.5).split(",")[1];
+}
+
+async function refreshResources() {
+  const file = document.getElementById("binSelect").value; if (!file) return;
+  const res = await api("/api/resources?file=" + encodeURIComponent(file));
+  cachedResources = res.resources;
+  const ts = Date.now();
+  const groups = { boot: document.getElementById("bootGrid"), overlay: document.getElementById("overlayGrid") };
+  Object.values(groups).forEach(g => g.innerHTML = "");
+  res.resources.forEach(r => {
+    if (!groups[r.category]) return;
+    const isDis = r.overridden && r.size <= 4500;
+    const c = document.createElement("div");
+    c.className = "fcard" + (r.overridden ? " selected" : "");
+    c.style.cursor = "default";
+    c.innerHTML = `
+      ${r.overridden ? `<div class="fslot" style="${isDis?"background:#ef4444;color:#fff":""}">${isDis?"DISABLED":"CUSTOM"}</div>` : ""}
+      <img src="/api/resource-img?file=${encodeURIComponent(file)}&idx=${r.index}&t=${ts}" style="height:100px;object-fit:contain;background:#000" />
+      <div class="fbody">
+        <div class="fname">${r.name}</div>
+        <div class="fdesc mono">${r.req_width}&times;${r.req_height} &bull; ${(r.size/1024).toFixed(1)} KB</div>
+        <div class="row" style="margin-top:7px;gap:5px">
+          <label style="cursor:pointer;flex:1">
+            <input type="file" accept="image/*" style="display:none" onchange="uploadRes(this,${r.index},${r.req_width},${r.req_height})" />
+            <span style="display:block;text-align:center;padding:4px 6px;border-radius:6px;background:var(--accent);color:#08101c;font-size:11.5px;font-weight:700">Replace</span>
+          </label>
+          <button class="danger" style="padding:4px 7px;font-size:11.5px" onclick="disableRes(${r.index},${r.req_width},${r.req_height})">Disable</button>
+          ${r.overridden ? `<button class="ghost" style="padding:4px 7px;font-size:11.5px" onclick="resetRes(${r.index})">Reset</button>` : ""}
+        </div>
+      </div>
+    `;
+    groups[r.category].appendChild(c);
+  });
+}
+
+function uploadRes(input, idx, w, h) {
+  const f = input.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = async () => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    await api("/api/upload-resource", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ index: idx, b64: c.toDataURL("image/jpeg", 0.88).split(",")[1] }) });
+    toast(`Updated res_${String(idx).padStart(2,"0")}`); refreshResources();
+  };
+  img.src = URL.createObjectURL(f); input.value = "";
+}
+async function disableRes(idx, w, h) {
+  await api("/api/upload-resource", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ index: idx, b64: makeBlankJpegB64(w, h) }) });
+  toast(`Disabled res_${String(idx).padStart(2,"0")}`); refreshResources();
+}
+async function resetRes(idx) {
+  await api("/api/reset-resource", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ index: idx }) });
+  toast(`Reset res_${String(idx).padStart(2,"0")}`); refreshResources();
+}
+async function disableCategory(cat) {
+  for (const r of cachedResources.filter(x => x.category === cat)) {
+    await api("/api/upload-resource", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ index: r.index, b64: makeBlankJpegB64(r.req_width, r.req_height) }) });
+  }
+  toast(`Disabled all ${cat} images`); refreshResources();
+}
+async function resetCategory(cat) {
+  for (const r of cachedResources.filter(x => x.category === cat && x.overridden)) {
+    await api("/api/reset-resource", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ index: r.index }) });
+  }
+  toast(`Reset all ${cat} images`); refreshResources();
+}
+
+async function installGbcBordersPack() {
+  const stdBorders = gbcBorderList.filter(f => f.startsWith("frame_border")).slice(0, 17);
+  if (!stdBorders.length) return toast("No GBC borders found!");
+  toast(`Converting ${stdBorders.length} authentic GBC borders to 640x360 overlays...`);
+  for (let i = 0; i < stdBorders.length; i++) {
+    const idx = i + 1; // res_01..res_17
+    const img = await new Promise((res, rej) => {
+      const im = new Image(); im.onload = () => res(im); im.onerror = rej;
+      im.src = "/api/gbc-border/" + encodeURIComponent(stdBorders[i]);
+    });
+    const c = document.createElement("canvas"); c.width = 640; c.height = 360;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    // Fill side margins with dark GBC frame color, draw border stretched/pillarboxed, punch pure #000000 center cutout!
+    ctx.fillStyle = "#181c18"; ctx.fillRect(0, 0, 640, 360);
+    // Scale 160x144 -> 400x360 centered (x=120..520) so aspect ratio is exact!
+    ctx.drawImage(img, 120, 0, 400, 360);
+    // Punch pure #000000 transparent chroma-key hole where the 128x112 viewfinder sits (16..144 -> x=160..480, y=40..320)
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(160, 40, 320, 280);
+    await api("/api/upload-resource", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ index: idx, b64: c.toDataURL("image/jpeg", 0.9).split(",")[1] }),
+    });
+  }
+  toast("Loaded 17 authentic Game Boy Camera borders into res_01..res_17! Build in Tab 1 to flash.");
+  refreshResources();
+}
+
+/* ==================== TAB 5: INSPECTOR ==================== */
+async function refreshInspect() {
+  const file = document.getElementById("binSelect").value;
+  const body = document.getElementById("inspectBody");
+  if (!file) return;
+  try {
+    const info = await api("/api/inspect?file=" + encodeURIComponent(file));
+    const clean = info.bad_jpegs.length === 0 && info.ff_corrupt.length === 0;
+    body.innerHTML = `
+      <div class="row" style="margin-bottom:10px">
+        <span class="badge ${clean ? "ok" : "err"}">${clean ? "100% CLEAN 4 MiB DUMP" : "SPI GLITCH DETECTED (res_" + info.ff_corrupt.join(",") + ") — USE printercam.Bin!"}</span>
+        <span class="mono muted">SHA256: ${info.sha256.slice(0,20)}...</span>
+      </div>
+      <div class="mono" style="font-size:12.5px;line-height:1.7">
+        SoC / Arch   : <b>${info.soc_id}</b><br/>
+        SPI Flash    : <b>${info.flash_chip}</b> (${(info.flash_free_bytes/1024).toFixed(0)} KB free)<br/>
+        Thermal HW   : <b>${info.printer_hw}</b><br/>
+        FW Version   : <b>${info.version}</b> &bull; Resources: <b>${info.res_count}</b> @ ${info.res_base}<br/>
+        Custom FW    : <b>${info.cfw ? `YES (${info.cfw.filter_count} filters: ${info.cfw.filters.join(", ")})` : "Stock"}</b>
+      </div>
+    `;
+  } catch (e) { body.innerHTML = `<span class="badge err">${e.message}</span>`; }
+}
+
+/* ==================== USB CAMERA ONE-CLICK SEND ==================== */
+async function refreshUsbDrives() {
+  try {
+    const res = await api("/api/usb-drives");
+    const sel = document.getElementById("usbDriveSelect");
+    const prev = sel.value;
+    sel.innerHTML = "";
+    if (!res.drives || !res.drives.length) {
+      sel.innerHTML = '<option value="">No USB Drive</option>';
+      return;
+    }
+    res.drives.forEach(d => {
+      const o = document.createElement("option");
+      o.value = d.drive;
+      o.textContent = d.drive + (d.has_photo ? " (Camera PHOTO/)" : " (USB)");
+      sel.appendChild(o);
+    });
+    if (prev && res.drives.some(d => d.drive === prev)) sel.value = prev;
+  } catch (e) {}
+}
+
+async function sendCanvasToUsb(canvasEl, filename, directPrint = false) {
+  if (IS_STATIC_MODE) {
+    const a = document.createElement("a");
+    a.href = canvasEl.toDataURL("image/jpeg", 0.94);
+    a.download = directPrint ? "USBPRINT.JPG" : (filename || "PHO09001.JPG");
+    a.click();
+    toast(directPrint
+      ? "Saved USBPRINT.JPG! Copy to camera USB root (USB Print mode) & unplug to auto-print!"
+      : "Saved " + a.download + "! Copy to camera PHOTO/ folder.");
+    return;
+  }
+  let drive = document.getElementById("usbDriveSelect").value;
+  if (!drive) {
+    await refreshUsbDrives();
+    drive = document.getElementById("usbDriveSelect").value;
+  }
+  if (!drive) return toast("No USB camera drive detected! Plug in camera in Mass Storage mode & click Scan USB.");
+  const b64 = canvasEl.toDataURL("image/jpeg", 0.94).split(",")[1];
+  try {
+    const res = await api("/api/usb-send", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ drive, filename, b64, kind: directPrint ? "usb_print" : "photo" }),
+    });
+    if (directPrint) {
+      toast(res.ejected
+        ? `Printing directly over USB! (${res.saved_to} sent & ejected — camera printing now!)`
+        : `Sent ${res.saved_to} — safely eject USB or press Back on camera to print immediately!`);
+    } else {
+      toast(`Saved ${res.saved_to} (${(res.size/1024).toFixed(1)} KB) to camera PHOTO/!`);
+    }
+  } catch (e) { toast("USB Error: " + e.message); }
+}
+
+function makeGbcExportCanvas() {
+  const out = document.createElement("canvas"); out.width = 672; out.height = 384;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 672, 384);
+  ctx.imageSmoothingEnabled = false;
+  const srcC = document.getElementById("gbcCanvas");
+  const tmp = document.createElement("canvas"); tmp.width = 160; tmp.height = 144;
+  const tctx = tmp.getContext("2d"); tctx.drawImage(srcC, 0, 0);
+  const d = tctx.getImageData(0, 0, 160, 144);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const g = 0.299*d.data[i] + 0.587*d.data[i+1] + 0.114*d.data[i+2];
+    const v = g < 60 ? 0 : g < 120 ? 85 : g < 185 ? 175 : 255;
+    d.data[i] = v; d.data[i+1] = v; d.data[i+2] = v;
+  }
+  tctx.putImageData(d, 0, 0);
+  ctx.drawImage(tmp, 126, 0, 420, 384);
+  return out;
+}
+
+function sendGbcToUsb(directPrint = true) { sendCanvasToUsb(makeGbcExportCanvas(), "", directPrint); }
+
+function makeSdPrintExportCanvas() {
+  const src = document.getElementById("sdPrintCanvas");
+  const out = document.createElement("canvas"); out.width = 672; out.height = 384;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 672, 384);
+  ctx.imageSmoothingEnabled = false;
+  if (src.height > src.width) {
+    const scale = Math.min(672 / src.height, 384 / src.width);
+    const dw = Math.round(src.height * scale), dh = Math.round(src.width * scale);
+    ctx.save(); ctx.translate(672 / 2, 384 / 2); ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(src, -dh / 2, -dw / 2, dh, dw); ctx.restore();
+  } else {
+    const scale = Math.min(672 / src.width, 384 / src.height);
+    const dw = Math.round(src.width * scale), dh = Math.round(src.height * scale);
+    ctx.drawImage(src, Math.round((672 - dw) / 2), Math.round((384 - dh) / 2), dw, dh);
+  }
+  return out;
+}
+
+function sendSdPrintToUsb(directPrint = true) {
+  if (!sdSrcImg) return toast("Choose an image first!");
+  sendCanvasToUsb(makeSdPrintExportCanvas(), "", directPrint);
+}
+
+function sendTicketToUsb(directPrint = true) {
+  renderTicket();
+  const src = document.getElementById("ticketCanvas");
+  const out = document.createElement("canvas"); out.width = 672; out.height = 384;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 672, 384);
+  ctx.imageSmoothingEnabled = false;
+  ctx.save(); ctx.translate(672 / 2, 384 / 2); ctx.rotate(-Math.PI / 2);
+  ctx.drawImage(src, -384 / 2, -672 / 2, 384, 672); ctx.restore();
+  sendCanvasToUsb(out, "", directPrint);
+}
+
+init();
+renderTicket();
+refreshUsbDrives();
+</script>
+</body>
+</html>

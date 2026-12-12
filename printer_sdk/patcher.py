@@ -194,6 +194,7 @@ CFG_ID_PIXEL_SIZE = 107
 CFG_ID_PRINT_PREV = 108
 CFG_ID_BORDER = 109
 CFG_ID_USB_MODE = 112
+CFG_ID_PRINT_NEG = 115
 CFG_ADDR_ASPECT = CONFIG_VALUE_BASE + CFG_ID_ASPECT * 4      # 0x0207CF94
 CFG_ADDR_UV_SWAP = CONFIG_VALUE_BASE + CFG_ID_UV_SWAP * 4    # 0x0207CF98
 CFG_ADDR_DITHER = CONFIG_VALUE_BASE + CFG_ID_DITHER * 4      # 0x0207CF9C
@@ -208,6 +209,7 @@ CFG_ADDR_BOOT_INIT = CONFIG_VALUE_BASE + 111 * 4                # 0x0207CFBC (on
 CFG_ADDR_USB_MODE = CONFIG_VALUE_BASE + CFG_ID_USB_MODE * 4     # 0x0207CFC0 (USB Print / Data Transfer / Webcam)
 CFG_ADDR_USB_PROMPT = CONFIG_VALUE_BASE + 113 * 4               # 0x0207CFC4 (1 = USB mode menu already shown this plug)
 CFG_ADDR_USB_PREV = CONFIG_VALUE_BASE + 114 * 4                 # 0x0207CFC8 (last active USB mode for change detection)
+CFG_ADDR_PRINT_NEG = CONFIG_VALUE_BASE + CFG_ID_PRINT_NEG * 4   # 0x0207CFCC (Negative print invert: Off / On)
 CFG_ADDR_TIMESTAMP = CONFIG_VALUE_BASE + 16 * 4                 # 0x0207CE40 (Date Stamp ON/OFF)
 CFG_ADDR_KEYSOUND = CONFIG_VALUE_BASE + 23 * 4                  # 0x0207CE5C (Key Sound ON/OFF)
 CFG_ADDR_PHOTO_RES = CONFIG_VALUE_BASE + 26 * 4                 # 0x0207CE68 (Photo Resolution -> locked to native 1MP!)
@@ -635,13 +637,68 @@ def assemble_printer_extensions(
     a.lwz(9, 24, 1)
     a.addi(1, 1, 28)
     a.label("prep_exact")
+    # Apply Print Menu -> Negative (invert 255 - y) if enabled (covers Photo Mode Grayscale & Dot Matrix!)
+    a.mov32(6, CFG_ADDR_PRINT_NEG)
+    a.lwz(7, 0, 6)
+    a.mov32(8, "STR_PNEG_ON")
+    a.sfeq(7, 8)
+    a.bnf("prep_ret")
+    a.mul(6, 4, 5)
+    a.ori(7, 3, 0)
+    a.add(6, 3, 6)
+    a.addi(15, 0, 255)
+    a.label("prep_neg_loop")
+    a.sfltu(7, 6)
+    a.bnf("prep_ret")
+    a.lbz(8, 0, 7)
+    a.sub(8, 15, 8)
+    a.sb(0, 7, 8)
+    a.addi(7, 7, 1)
+    a.j("prep_neg_loop")
+    a.label("prep_ret")
     a.jr(9)
     a.label("prep_stock")
+    # If Negative is ON in Stock Dither mode, run stock prep first then invert!
+    a.mov32(6, CFG_ADDR_PRINT_NEG)
+    a.lwz(7, 0, 6)
+    a.mov32(8, "STR_PNEG_ON")
+    a.sfeq(7, 8)
+    a.bnf("prep_stock_tail")
+    a.addi(1, 1, -16)
+    a.sw(0, 1, 9); a.sw(4, 1, 3); a.sw(8, 1, 4); a.sw(12, 1, 5)
+    a.jal(PRINTER_PREP_FUNC)
+    a.lwz(9, 0, 1); a.lwz(3, 4, 1); a.lwz(4, 8, 1); a.lwz(5, 12, 1)
+    a.addi(1, 1, 16)
+    a.j("prep_exact")
+    a.label("prep_stock_tail")
     a.j(PRINTER_PREP_FUNC)
 
     # 2b. printer_dither_hook(r3=buf, r4=w, r5=h)
     # Default (when unset/0 or STR_GBPRINT_BAYER) = GBC 1-Bit (crisp 2x2-scaled GBC Bayer 4x4)!
     a.label("printer_dither_hook")
+    # If called from SD Print / Playback (r9 == PRINTER_PLAYBACK_DITHER_CALL + 4, which skips printer_prep_hook)
+    # and Print Menu -> Negative is ON, invert buf in-place before dithering!
+    a.mov32(6, PRINTER_PLAYBACK_DITHER_CALL + 4)
+    a.sfeq(9, 6)
+    a.bnf("dith_after_pb_neg")
+    a.mov32(6, CFG_ADDR_PRINT_NEG)
+    a.lwz(7, 0, 6)
+    a.mov32(8, "STR_PNEG_ON")
+    a.sfeq(7, 8)
+    a.bnf("dith_after_pb_neg")
+    a.mul(6, 4, 5)
+    a.ori(7, 3, 0)
+    a.add(6, 3, 6)
+    a.addi(15, 0, 255)
+    a.label("dith_pb_neg_loop")
+    a.sfltu(7, 6)
+    a.bnf("dith_after_pb_neg")
+    a.lbz(8, 0, 7)
+    a.sub(8, 15, 8)
+    a.sb(0, 7, 8)
+    a.addi(7, 7, 1)
+    a.j("dith_pb_neg_loop")
+    a.label("dith_after_pb_neg")
     a.mov32(6, CFG_ADDR_GBC_PRINT)
     a.lwz(7, 0, 6)
     a.mov32(8, "STR_GBPRINT_STOCK")
@@ -1365,6 +1422,9 @@ def assemble_printer_extensions(
 
     emit_str("STR_LBL_PMODE", "Print Mode")
     emit_str("STR_LBL_PDENS", "Print Density")
+    emit_str("STR_LBL_PNEG", "Negative")
+    emit_str("STR_PNEG_OFF", "Off")
+    emit_str("STR_PNEG_ON", "On")
     emit_str("STR_USBPRINT_FILE", "USBPRINT.JPG")
 
     emit_str("STR_LBL_BORDER", "GBC Border")
@@ -1421,6 +1481,7 @@ def assemble_printer_extensions(
     emit_opts("OPT_BORDER", border_lbls)
     emit_opts("OPT_PX", ["STR_PX_3", "STR_PX_2", "STR_PX_4", "STR_PX_1"])
     emit_opts("OPT_PTONE", ["STR_PTONE_NORM", "STR_PTONE_LIGHT", "STR_PTONE_DARK", "STR_PTONE_HICON"])
+    emit_opts("OPT_PNEG", ["STR_PNEG_OFF", "STR_PNEG_ON"])
     emit_opts("OPT_PRATIO", ["STR_PRATIO_GBC", "STR_PRATIO_SQ", "STR_PRATIO_AUTO", "STR_PRATIO_43", "STR_PRATIO_FULL"])
     emit_opts("OPT_DITHER", ["STR_D_MED", "STR_D_HI", "STR_D_SOFT", "STR_D_OFF"])
     emit_opts("OPT_ASPECT", ["STR_ORIG", "STR_16_9", "STR_4_3", "STR_3_2", "STR_SQ"])
@@ -1453,7 +1514,7 @@ def assemble_printer_extensions(
     ]:
         a.emit_bytes(struct.pack("<II", _mid, _fn))
 
-    # Dedicated Popup PRINT MENU (opened by HOLDING the Printer button in Camera Mode!)
+    # Dedicated Popup PRINT MENU (opened by HOLDING the Printer button in Camera Mode or SD Print Mode!)
     a.align(4)
     a.label("PRINT_MENU_ITEMS")
     for cfg_id, img_id, lbl_s, n_opt, opt_ptr in [
@@ -1462,6 +1523,7 @@ def assemble_printer_extensions(
         (CFG_ID_PIXEL_SIZE,  0x80000008, "STR_LBL_PX",      4, a.labels["OPT_PX"]),
         (CFG_ID_PRINT_RATIO, 0x80000005, "STR_LBL_PRATIO",  5, a.labels["OPT_PRATIO"]),
         (CFG_ID_PRINT_TONE,  0x80000008, "STR_LBL_PTONE",   4, a.labels["OPT_PTONE"]),
+        (CFG_ID_PRINT_NEG,   0x80000008, "STR_LBL_PNEG",    2, a.labels["OPT_PNEG"]),
         (38,                 0x8000000C, "STR_LBL_PMODE",   2, STOCK_OPT_PRINT_MODE),
         (37,                 0x80000008, "STR_LBL_PDENS",   3, STOCK_OPT_PRINT_DENS),
     ]:
@@ -1469,7 +1531,7 @@ def assemble_printer_extensions(
 
     a.align(4)
     a.label("PRINT_MENU_PAGE")
-    a.emit_bytes(struct.pack("<5I", 0, 0, 0x81000042, 7, a.labels["PRINT_MENU_ITEMS"]))
+    a.emit_bytes(struct.pack("<5I", 0, 0, 0x81000042, 8, a.labels["PRINT_MENU_ITEMS"]))
 
     a.align(4)
     a.label("PRINT_MENU")

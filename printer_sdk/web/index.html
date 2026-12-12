@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0c0e14" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="GBC Printer" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <title>Printer &amp; Game Boy Camera Studio — 2512J / 25Q32 SDK</title>
 <style>
   :root {
@@ -39,6 +46,18 @@
   .view.active { display: block; }
   .grid-2 { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
   @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) {
+    header { padding: 10px 12px; gap: 8px; }
+    h1 { font-size: 15px; }
+    .tabs { padding: 8px 10px 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { padding: 10px 12px; font-size: 12.5px; }
+    main { padding: 12px 10px 40px; }
+    .card { padding: 12px; }
+    button { padding: 10px 13px; font-size: 13.5px; }
+    .filter-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .slider-row { grid-template-columns: 100px 1fr 38px; font-size: 12px; }
+  }
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 16px; }
   .card h2 { margin: 0 0 11px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   .muted { color: var(--muted); font-size: 12.5px; }
@@ -606,9 +625,27 @@ function showStaticModeBanner(cmdText) {
   if (document.getElementById("staticModeBanner")) return;
   const b = document.createElement("div");
   b.id = "staticModeBanner";
-  b.style.cssText = "background:linear-gradient(90deg,#1e3a5f,#2b1e4a);border-bottom:1px solid #38bdf8;color:#e8ecf5;padding:8px 16px;font-size:12.5px;text-align:center;";
-  b.innerHTML = "🌐 <b>GitHub Pages Static Mode</b> — Interactive Filter Previews, Camera Simulator, SD Thermal Printer &amp; Ticket Generator work live in your browser! To patch <code>.Bin</code> firmware or print over USB, download the SDK and run <code>" + cmdText + "</code> locally.";
+  b.style.cssText = "background:linear-gradient(90deg,#1e3a5f,#2b1e4a);border-bottom:1px solid #38bdf8;color:#e8ecf5;padding:8px 14px;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;";
+  b.innerHTML = '<span>📱 <b>Mobile / GitHub Pages App</b> — GBC Studio, SD Thermal Printer &amp; Ticket Generator work 100% offline!</span><button id="pwaInstallBtn" class="gb" style="display:none;padding:5px 11px;font-size:12px;">+ Install App</button>';
   document.body.insertBefore(b, document.body.firstChild);
+  if (window._deferredPwaPrompt) {
+    const btn = document.getElementById("pwaInstallBtn");
+    btn.style.display = "inline-block";
+    btn.onclick = () => { window._deferredPwaPrompt.prompt(); window._deferredPwaPrompt = null; btn.style.display = "none"; };
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  window._deferredPwaPrompt = e;
+  const btn = document.getElementById("pwaInstallBtn");
+  if (btn) {
+    btn.style.display = "inline-block";
+    btn.onclick = () => { e.prompt(); window._deferredPwaPrompt = null; btn.style.display = "none"; };
+  }
+});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
 async function init() {
@@ -639,6 +676,10 @@ async function init() {
   gbcStampList = gbcRes.stamps;
   initGbcSim();
   initSdPrinter();
+  if (IS_STATIC_MODE && window.innerWidth <= 768) {
+    const sdTab = document.querySelector('.tab[data-tab="sdprint"]');
+    if (sdTab) sdTab.click();
+  }
 }
 
 function populateBins(bins, keep) {
@@ -1606,6 +1647,16 @@ async function refreshUsbDrives() {
 }
 
 async function sendCanvasToUsb(canvasEl, filename, directPrint = false) {
+  if (IS_STATIC_MODE) {
+    const a = document.createElement("a");
+    a.href = canvasEl.toDataURL("image/jpeg", 0.94);
+    a.download = directPrint ? "USBPRINT.JPG" : (filename || "PHO09001.JPG");
+    a.click();
+    toast(directPrint
+      ? "Saved USBPRINT.JPG! Copy to camera USB root (USB Print mode) & unplug to auto-print!"
+      : "Saved " + a.download + "! Copy to camera PHOTO/ folder.");
+    return;
+  }
   let drive = document.getElementById("usbDriveSelect").value;
   if (!drive) {
     await refreshUsbDrives();
