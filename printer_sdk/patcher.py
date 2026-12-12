@@ -112,6 +112,8 @@ PLAYBACK_PRINT_BTN_EXIT = 0x0200BCA4    # return from Playback msg 0x21 handler
 # USB Mode Select (taskUsbDeviceOpen @ 0x0200D85C): USB Print / Data Transfer / Webcam Mode (with live filters!)
 USB_MODE_OVERRIDE_ADDR = 0x0200D8A0     # right after r2=(SD!=4) computed, before r2==0/1 branch
 USB_OPEN_REG_CALL = 0x0200D920          # l.jal 0x0200628C (registers USB msg table 0x02079FD4)
+USB_DEV_CLOSE_FUNC = 0x0200D7EC         # taskUsbDeviceClose() -> uninit USB + free buffers
+USB_DEV_OPEN_FUNC = 0x0200D85C          # taskUsbDeviceOpen(0) -> init UVC/MSC + usb_dev_init(r2)!
 USB_DEV_UNINIT_FUNC = 0x0203F560        # usb_dev_uninit() -> drops D+ for clean Windows PnP detach!
 MSG_DEAL_REG_FUNC = 0x0200628C
 TASK_ID_USB_DEVICE = 9
@@ -1112,11 +1114,11 @@ def assemble_printer_extensions(
     a.mov32(6, CFG_ADDR_USB_PROMPT)
     a.addi(7, 0, 2)                 # 2 = switching mode (suppress re-popup & USBPRINT check during restart!)
     a.sw(0, 6, 7)
-    a.jal(USB_DEV_UNINIT_FUNC)      # drop USB D+ pullup so Windows PnP cleanly detaches!
+    a.jal(USB_DEV_CLOSE_FUNC)       # cleanly close old USB mode (frees buffers & drops USB D+!)
     a.addi(3, 0, 500)
     a.jal(DELAY_MS_ADDR)            # 500ms detach pause for clean Windows PnP re-enumeration!
-    a.addi(3, 0, TASK_ID_USB_DEVICE)
-    a.jal(TASK_START_FUNC)
+    a.addi(3, 0, 0)
+    a.jal(USB_DEV_OPEN_FUNC)        # directly re-open USB in new mode (Webcam / USB Print / Data Transfer)!
     a.j(MENU_ITEM_BACK_DONE)
     a.label("pmb_close_print")
     a.addi(1, 1, -8)
@@ -1155,11 +1157,11 @@ def assemble_printer_extensions(
     a.mov32(6, CFG_ADDR_USB_PROMPT)
     a.addi(7, 0, 2)
     a.sw(0, 6, 7)
-    a.jal(USB_DEV_UNINIT_FUNC)
+    a.jal(USB_DEV_CLOSE_FUNC)
     a.addi(3, 0, 500)
     a.jal(DELAY_MS_ADDR)
-    a.addi(3, 0, TASK_ID_USB_DEVICE)
-    a.jal(TASK_START_FUNC)
+    a.addi(3, 0, 0)
+    a.jal(USB_DEV_OPEN_FUNC)
     a.j(MENU_ITEM_MENU_DONE)
     a.label("pmm_close_print")
     a.addi(1, 1, -8)
