@@ -1192,40 +1192,11 @@ def assemble_printer_extensions(
     a.j(0x0200D8A4)
 
     # Post-open USB hook (replaces jal 0x0200628C at 0x0200D920):
-    # Registers CUSTOM_USB_MSG_TABLE (adds UP/DOWN live Webcam filters & MENU to switch USB mode!)
-    # and auto-opens USB_MODE_MENU popup on first plug-in!
+    # Purely registers CUSTOM_USB_MSG_TABLE (stock 0x01/0x02/0x0A/0x26 + UP/DOWN live Webcam filters + MENU mode toggle).
+    # NEVER opens a modal uiOpenWindow here so usb_dev_service (0x0203F784) responds immediately to PC/Phone PnP!
     a.label("usb_open_post_hook")
-    a.addi(1, 1, -12)
-    a.sw(0, 1, 9)
     a.mov32(3, "CUSTOM_USB_MSG_TABLE")
-    a.jal(MSG_DEAL_REG_FUNC)
-    # Save current USB mode to CFG_ADDR_USB_PREV
-    a.mov32(6, CFG_ADDR_USB_MODE)
-    a.lwz(7, 0, 6)
-    a.mov32(6, CFG_ADDR_USB_PREV)
-    a.sw(0, 6, 7)
-    # Auto-pop USB Mode Select once per USB plug-in (skip if prompt==1 or prompt==2 mode-switch)!
-    a.mov32(6, CFG_ADDR_USB_PROMPT)
-    a.lwz(7, 0, 6)
-    a.sfnei(7, 0)
-    a.bf("uop_mark_shown")
-    a.addi(7, 0, 1)
-    a.sw(0, 6, 7)
-    a.addi(1, 1, -12)
-    a.mov32(3, "USB_MODE_MENU")
-    a.sw(0, 1, 3)
-    a.mov32(3, MENU_ITEM_WINDOW_ADDR)
-    a.addi(4, 0, 1)
-    a.jal(UI_OPEN_WINDOW_FUNC)
-    a.addi(1, 1, 12)
-    a.j("uop_done")
-    a.label("uop_mark_shown")
-    a.addi(7, 0, 1)
-    a.sw(0, 6, 7)
-    a.label("uop_done")
-    a.lwz(9, 0, 1)
-    a.addi(1, 1, 12)
-    a.jr(9)
+    a.j(MSG_DEAL_REG_FUNC)
 
     # USB Device msg handlers: UP (0x1E) & DOWN (0x1F) cycle live filters in Webcam Mode; MENU (0x22) opens USB Mode Select!
     a.label("usb_msg_filter_down")
@@ -1279,21 +1250,38 @@ def assemble_printer_extensions(
     a.sb(97, 6, 0)
     a.j("um_ret0")
 
+    # MENU button while plugged into USB: directly toggle Mass Storage (USB Print) <-> Webcam Mode (zero modal popup!)
     a.label("usb_msg_open_menu")
     a.sfeqi(4, 1)
     a.bnf("um_ret0")
     a.lwz(3, 0, 5)
     a.sfeqi(3, 0)
     a.bnf("um_ret0")
-    a.addi(1, 1, -16)
-    a.sw(12, 1, 9)
-    a.mov32(3, "USB_MODE_MENU")
-    a.sw(0, 1, 3)
-    a.mov32(3, MENU_ITEM_WINDOW_ADDR)
-    a.addi(4, 0, 1)
-    a.jal(UI_OPEN_WINDOW_FUNC)
-    a.lwz(9, 12, 1)
-    a.addi(1, 1, 16)
+    a.addi(1, 1, -8)
+    a.sw(0, 1, 9)
+    a.mov32(6, CFG_ADDR_USB_MODE)
+    a.lwz(7, 0, 6)
+    a.mov32(8, "STR_USB_WEBCAM")
+    a.sfeq(7, 8)
+    a.bf("um_to_msc")
+    a.sw(0, 6, 8)                   # switch -> Webcam Mode
+    a.j("um_reinit")
+    a.label("um_to_msc")
+    a.mov32(8, "STR_USB_PRINT")
+    a.sw(0, 6, 8)                   # switch -> USB Print / Mass Storage
+    a.label("um_reinit")
+    a.mov32(6, CFG_ADDR_USB_PROMPT)
+    a.addi(7, 0, 2)                 # mark mode-switch so usb_direct_print_hook skips USBPRINT check
+    a.sw(0, 6, 7)
+    a.jal(USB_DEV_CLOSE_FUNC)       # drop USB D+ cleanly
+    a.addi(3, 0, 500)
+    a.jal(DELAY_MS_ADDR)            # 500ms clean PnP detach
+    a.addi(3, 0, 0)
+    a.jal(USB_DEV_OPEN_FUNC)        # re-enumerate in new USB mode!
+    a.mov32(6, CFG_ADDR_USB_PROMPT)
+    a.sw(0, 6, 0)
+    a.lwz(9, 0, 1)
+    a.addi(1, 1, 8)
     a.label("um_ret0")
     a.addi(11, 0, 0)
     a.jr(9)
